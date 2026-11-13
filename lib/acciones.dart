@@ -1,0 +1,43 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import 'models.dart';
+
+/// Abre una URL en otra app y avisa si no se pudo.
+Future<void> _abrir(BuildContext context, Uri uri) async {
+  final messenger = ScaffoldMessenger.of(context);
+  var ok = false;
+  try {
+    ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
+  } catch (_) {}
+  if (!ok) {
+    messenger.showSnackBar(
+      const SnackBar(content: Text('No se pudo abrir. Probá de nuevo.')),
+    );
+  }
+}
+
+String _soloDigitos(String s) => s.replaceAll(RegExp(r'[^0-9+]'), '');
+
+Future<void> llamar(BuildContext context, Farmacia f) =>
+    _abrir(context, Uri(scheme: 'tel', path: _soloDigitos(f.telefono)));
+
+Future<void> abrirWhatsapp(BuildContext context, Farmacia f) => _abrir(
+  context,
+  Uri.https('wa.me', '/${_soloDigitos(f.whatsapp).replaceAll('+', '')}'),
+);
+
+/// Abre la navegación de Google Maps. Si la farmacia no tiene coordenadas,
+/// busca por dirección.
+Future<void> comoLlegar(BuildContext context, Farmacia f) {
+  final destino = f.tieneUbicacion
+      ? '${f.lat},${f.lng}'
+      : '${f.direccion}, Claypole, Almirante Brown, Buenos Aires';
+  return _abrir(
+    context,
+    Uri.https('www.google.com', '/maps/dir/', {
+      'api': '1',
+      'destination': destino,
+    }),
+  );
+}

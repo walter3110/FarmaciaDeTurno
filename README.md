@@ -1,0 +1,333 @@
+# Turnos Claypole
+
+App Android gratuita para que los vecinos de Claypole (Almirante Brown) vean
+qué farmacia está de turno, dónde queda y cómo llegar. Las farmacias pueden
+pagar un **plan destacado** (foto del frente, sello "Destacada", servicios y
+botón de WhatsApp). Tiene un **panel de administrador** escondido para cargar
+farmacias, fotos y turnos desde el celular.
+
+Esta guía es paso a paso, pensada para Windows y para alguien que recién
+empieza. Los comandos se escriben en **PowerShell** (botón Inicio, escribí
+"PowerShell" y abrilo), parado en la carpeta del proyecto.
+
+---
+
+## Índice
+
+1. [Instalar lo necesario](#1-instalar-lo-necesario)
+2. [Bajar las dependencias del proyecto](#2-bajar-las-dependencias-del-proyecto)
+3. [Crear el proyecto en Firebase](#3-crear-el-proyecto-en-firebase)
+4. [Conectar la app con Firebase (`flutterfire configure`)](#4-conectar-la-app-con-firebase)
+5. [Crear el usuario administrador y publicar las reglas](#5-crear-el-usuario-administrador-y-publicar-las-reglas)
+6. [Probar en el celular por USB](#6-probar-en-el-celular-por-usb)
+7. [Cargar datos de ejemplo y después las farmacias reales](#7-cargar-datos)
+8. [Generar el .aab firmado para Google Play](#8-generar-el-aab-firmado-para-google-play)
+9. [Cómo está organizado el código](#9-cómo-está-organizado-el-código)
+10. [Problemas comunes](#10-problemas-comunes)
+
+---
+
+## 1. Instalar lo necesario
+
+Ya tenés Android Studio. Además necesitás:
+
+1. **Flutter**: seguí la guía oficial para Windows
+   (https://docs.flutter.dev/get-started/install/windows/mobile). Al final,
+   en una PowerShell nueva, corré:
+
+   ```bash
+   flutter doctor
+   ```
+
+   Tiene que mostrar tildes verdes en *Flutter*, *Android toolchain* y
+   *Android Studio*. Si dice que faltan licencias de Android:
+
+   ```bash
+   flutter doctor --android-licenses
+   ```
+
+   (contestá `y` a todo).
+
+2. **Node.js** (versión LTS) desde https://nodejs.org. Hace falta para la
+   herramienta de Firebase.
+
+3. **Firebase CLI** y **FlutterFire CLI**:
+
+   ```bash
+   npm install -g firebase-tools
+   ```
+
+   ```bash
+   dart pub global activate flutterfire_cli
+   ```
+
+   Si después `flutterfire` dice "no se reconoce como comando", agregá
+   `%LOCALAPPDATA%\Pub\Cache\bin` al PATH de Windows (Inicio > "Editar las
+   variables de entorno" > Path > Nuevo) y abrí una PowerShell nueva.
+
+## 2. Bajar las dependencias del proyecto
+
+Parate en la carpeta del proyecto (ejemplo, si está en Documentos):
+
+```bash
+cd $HOME\Documents\turnos_claypole
+```
+
+```bash
+flutter pub get
+```
+
+## 3. Crear el proyecto en Firebase
+
+1. Entrá a https://console.firebase.google.com con tu cuenta de Google y
+   tocá **Crear un proyecto**. Nombre sugerido: `turnos-claypole`. Google
+   Analytics no hace falta.
+2. En el menú de la izquierda, **Compilación** (Build):
+   - **Firestore Database** > Crear base de datos > ubicación
+     `southamerica-east1 (São Paulo)` > modo **producción**.
+   - **Storage** > Comenzar > misma ubicación > modo producción.
+     (Storage puede pedir activar el plan Blaze, de pago por uso. Para una app
+     de este tamaño el uso entra holgado en la cuota gratis, pero conviene
+     poner una alerta de presupuesto en Google Cloud.)
+   - **Authentication** > Comenzar > pestaña **Método de acceso** > activar
+     **Correo electrónico/contraseña**.
+
+## 4. Conectar la app con Firebase
+
+Una sola vez, iniciá sesión con tu cuenta de Google:
+
+```bash
+firebase login
+```
+
+Después, en la carpeta del proyecto:
+
+```bash
+flutterfire configure
+```
+
+- Elegí el proyecto `turnos-claypole`.
+- Cuando pregunte plataformas, marcá solo **android** (con la barra
+  espaciadora) y Enter.
+
+Esto reemplaza `lib/firebase_options.dart` (hoy es un archivo provisorio) y
+crea `android/app/google-services.json`. Si abrís la app antes de este paso,
+vas a ver la pantalla "Falta configurar Firebase".
+
+## 5. Crear el usuario administrador y publicar las reglas
+
+### Crear el admin
+
+1. Firebase Console > **Authentication** > **Users** > **Agregar usuario**.
+2. Poné tu email y una contraseña fuerte. Hay **un solo** administrador.
+3. En la lista vas a ver la columna **UID del usuario** (algo como
+   `kX3f9...`). Copialo.
+
+### Poner el UID en las reglas
+
+Abrí `firestore.rules` y `storage.rules` con cualquier editor (el Bloc de
+notas sirve) y reemplazá `PEGAR_UID_DEL_ADMIN` por el UID que copiaste, en los
+dos archivos.
+
+### Publicar las reglas
+
+```bash
+firebase use --add
+```
+
+(elegí `turnos-claypole` y ponele de alias `default`)
+
+```bash
+firebase deploy --only firestore:rules,storage
+```
+
+Las reglas dicen: cualquiera puede **leer** farmacias, turnos y configuración;
+solo el admin puede **escribir**. Para las fotos: lectura pública, escritura
+solo del admin, solo imágenes y de menos de 2 MB.
+
+## 6. Probar en el celular por USB
+
+1. En el celular: **Ajustes > Acerca del teléfono** y tocá 7 veces
+   **Número de compilación**. Se activan las "Opciones de desarrollador".
+2. **Ajustes > Sistema > Opciones de desarrollador** > activá
+   **Depuración por USB**.
+3. Conectá el celular por USB y aceptá el cartel "¿Permitir depuración USB?".
+4. Fijate que Flutter lo vea:
+
+   ```bash
+   flutter devices
+   ```
+
+5. Corré la app:
+
+   ```bash
+   flutter run
+   ```
+
+   La primera vez tarda varios minutos. Con la app abierta, en la consola
+   podés apretar `r` para recargar cambios y `q` para salir.
+
+> Si Windows no reconoce el celular, instalá el driver USB del fabricante
+> (Samsung, Motorola, etc.) o probá otro cable (algunos solo cargan).
+
+## 7. Cargar datos
+
+### Entrar al panel de administrador
+
+En la pantalla **Hoy**, **mantené presionado** el título "Turnos Claypole"
+(arriba a la izquierda). Se abre el login. Entrá con el email y la contraseña
+del paso 5.
+
+### Datos de ejemplo (para probar)
+
+En el panel, menú de tres puntos > **Cargar datos de ejemplo**. Crea
+"Farmacia Ejemplo 1", "2" y "3" (direcciones inventadas) y turnos rotativos
+para este mes y el siguiente. La 1 es destacada, la 3 no tiene coordenadas
+(para ver cómo se comporta la app sin mapa).
+
+Cuando termines de probar, borrá las farmacias de ejemplo (entrá a cada una >
+ícono de tacho arriba a la derecha) y cargá el mes real.
+
+### Farmacias reales
+
+Panel > **+ Agregar**:
+
+- **Nombre, dirección, teléfono.**
+- **WhatsApp** (solo se muestra con plan destacado): con código de país y
+  sin espacios, por ejemplo `5491123456789`.
+- **Latitud y longitud**: en Google Maps, mantené presionado sobre la
+  farmacia; arriba aparecen dos números (por ejemplo `-34.80123, -58.33456`).
+  Tocalos para copiarlos y pegalos juntos en "Latitud": la app los separa
+  sola. Si no las cargás, la app oculta el mapa y "Cómo llegar" busca por
+  dirección.
+- **Plan destacado**: activalo para las farmacias que pagan. Recién ahí se
+  muestran la foto, el sello, los servicios y el WhatsApp.
+- **Foto del frente**: "Sacar foto" o "Galería". Se achica sola a 1280 px.
+- **Servicios**: escribí uno (ej. "Vacunación") y tocá **+**.
+- **Guardar cambios.**
+
+### Turnos
+
+- **Cargar mes**: elegí el mes con las flechas y asigná una farmacia a cada
+  día según el calendario oficial. Al final, **Guardar mes**.
+- **Cambiar turno** (para cambios de último momento): elegí el día (por
+  defecto, el vigente), la farmacia que reemplaza y, si querés, editá el aviso
+  que se muestra arriba ("Cambio de turno: hoy atiende Farmacia X"). Tocá
+  **Confirmar cambio**. Los celulares lo ven al instante.
+
+### Hora de cambio del turno
+
+Por defecto el turno cambia a las **08:30**. Si alguna vez cambia, en Firebase
+Console > Firestore > colección `config` > documento `general` > campo
+`horaCambio` (texto, formato `"08:30"`). Los datos de ejemplo crean ese
+documento; si no los usaste, crealo a mano.
+
+### Cómo se guarda todo en Firestore
+
+```
+farmacias/{id}        nombre, direccion, telefono, whatsapp, lat, lng,
+                      destacada, fotoUrl, servicios[]
+turnos/{yyyy-MM-dd}   farmaciaId, aviso     (el ID es el día en que EMPIEZA)
+config/general        horaCambio: "08:30"
+```
+
+## 8. Generar el .aab firmado para Google Play
+
+Google Play pide un archivo `.aab` firmado con **tu** clave. Esa clave es
+única: **si la perdés no vas a poder actualizar la app nunca más**. Guardala
+en un pendrive y en tu nube, junto con las contraseñas.
+
+### 8.1 Crear la clave (una sola vez)
+
+`keytool` viene con Android Studio. En PowerShell:
+
+```bash
+& "C:\Program Files\Android\Android Studio\jbr\bin\keytool.exe" -genkey -v -keystore $HOME\turnos-claypole.jks -keyalg RSA -keysize 2048 -validity 10000 -alias turnos
+```
+
+Te va a pedir una contraseña y algunos datos (nombre, ciudad). Queda el
+archivo `turnos-claypole.jks` en tu carpeta de usuario (`C:\Users\TuUsuario`).
+
+### 8.2 Decirle al proyecto dónde está la clave
+
+Creá el archivo `android\key.properties` (dentro de la carpeta `android` del
+proyecto) con este contenido, cambiando los datos:
+
+```
+storePassword=LA_CONTRASEÑA_QUE_PUSISTE
+keyPassword=LA_CONTRASEÑA_QUE_PUSISTE
+keyAlias=turnos
+storeFile=C:/Users/TuUsuario/turnos-claypole.jks
+```
+
+(Usá barras `/` en la ruta, no `\`.)
+
+`key.properties` y los `.jks` ya están en `.gitignore`: **no se suben** al
+repositorio. Nunca los compartas.
+
+### 8.3 Subir la versión y compilar
+
+Cada vez que publiques una actualización, aumentá la versión en
+`pubspec.yaml`, por ejemplo de `version: 1.0.0+1` a `version: 1.0.1+2` (el
+número después del `+` siempre tiene que subir).
+
+```bash
+flutter build appbundle --release
+```
+
+El archivo queda en `build\app\outputs\bundle\release\app-release.aab`. Ese
+es el que se sube en Google Play Console (https://play.google.com/console).
+
+> Antes de publicar: cambiá el ícono (por ejemplo con el paquete
+> `flutter_launcher_icons`), y en Play Console completá la política de
+> privacidad (la app usa la ubicación solo en el teléfono para calcular la
+> distancia; no la guarda ni la envía).
+
+## 9. Cómo está organizado el código
+
+```
+lib/
+  main.dart               arranque, Firebase y barra inferior (Hoy · Mapa · Calendario)
+  models.dart             Farmacia, Turno y fechas en español
+  turno_logic.dart        ÚNICO lugar que decide qué turno es "hoy" (cambio 08:30)
+  datos.dart              datos en tiempo real compartidos por las pantallas
+  repo.dart               lecturas y escrituras en Firestore/Storage, datos de ejemplo
+  ubicacion.dart          ubicación del usuario (opcional) y distancias
+  acciones.dart           llamar, WhatsApp, abrir Google Maps
+  theme.dart, widgets.dart colores y piezas visuales reutilizables
+  screens/                Hoy, Mapa/Detalle, Calendario
+  admin/                  login, panel, editar farmacia, cambiar turno, cargar mes
+test/turno_logic_test.dart pruebas de la regla del turno (07:59, 08:30, 23:59, mes y año)
+firestore.rules, storage.rules, firebase.json
+```
+
+Antes de dar algo por terminado:
+
+```bash
+flutter analyze
+```
+
+```bash
+flutter test
+```
+
+**Regla del turno:** el turno dura 24 h y cambia a la `horaCambio` (08:30),
+no a medianoche. Antes de las 08:30 sigue de turno la farmacia del día
+anterior. Está en `lib/turno_logic.dart` y probado en
+`test/turno_logic_test.dart`.
+
+El mapa usa OpenStreetMap (no necesita clave). Su política pide no hacer un
+uso masivo de sus servidores; para una app local alcanza. Si algún día crece
+mucho, conviene pasar a un proveedor de mapas con plan propio.
+
+## 10. Problemas comunes
+
+| Problema | Qué hacer |
+|---|---|
+| "Falta configurar Firebase" | Corré `flutterfire configure` (paso 4). |
+| En el panel, al guardar: "Sin permiso" | El UID en `firestore.rules` / `storage.rules` no coincide con el del admin, o no publicaste las reglas (paso 5). |
+| "Todavía no está cargado el turno de hoy" | Falta el documento `turnos/AAAA-MM-DD` de hoy (o de ayer si son antes de las 8:30). Cargalo desde "Cargar mes". |
+| No aparece la distancia | El usuario no dio permiso de ubicación o tiene el GPS apagado. La app funciona igual. |
+| El mapa queda gris | Sin internet, o la farmacia no tiene coordenadas. |
+| `flutter devices` no muestra el celular | Revisá "Depuración por USB", aceptá el cartel en el teléfono, probá otro cable. |
+| Error de Gradle al compilar | Corré `flutter clean` y después `flutter pub get`, y volvé a intentar. |

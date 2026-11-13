@@ -1,0 +1,112 @@
+# Turnos Claypole – App de farmacias de turno
+
+Instrucciones para el agente de código. Leé todo antes de empezar.
+
+## Qué es
+
+App Android gratuita (Flutter) para que los vecinos de **Claypole (Almirante Brown, Buenos Aires)** vean qué farmacia está de turno hoy, dónde queda y cómo llegar. El negocio es un **plan destacado** pago para las farmacias (foto del frente, sello "Destacada", servicios y botón de WhatsApp). Incluye un **panel de administrador** dentro de la misma app para que el dueño cargue fotos y cambie turnos desde el celular.
+
+- Idioma de toda la interfaz: español rioplatense.
+- Desarrollador en **Windows**, con Android Studio y un celular Android por USB.
+- Primero Android. Más adelante, quizás iOS (por eso Flutter).
+- Cuando la app esté terminada se publicará en Google Play.
+
+## Stack
+
+- **Flutter** (Dart, null safety, Material 3).
+- **Firebase**: Firestore (datos), Storage (fotos), Auth (login del admin con email y contraseña). Configurar con `flutterfire configure`.
+- **Mapa:** `flutter_map` + `latlong2` con tiles de OpenStreetMap (no requiere API key). Definir `userAgentPackageName` con el applicationId.
+- `url_launcher` (llamar, WhatsApp, abrir navegación en Google Maps), `geolocator` (distancia al usuario; la app debe funcionar igual si niega el permiso), `image_picker` (foto del frente en el admin).
+- Agregar dependencias con `flutter pub add` para obtener versiones actuales y compatibles.
+- Evitar `intl` para fechas: ya hay helpers propios en `lib/models.dart`.
+
+## Lo que ya existe
+
+- `lib/models.dart`: clases `Farmacia` y `Turno` (con `fromDoc`/`toMap`) y helpers de fechas en español (`idDeFecha`, `fechaDesdeId`, `diaCorto`, `fechaLarga`, `mesAnio`). Usalo y ajustalo si hace falta.
+- Todavía no existe el proyecto Flutter. Crealo con `flutter create --org com.turnosclaypole turnos_claypole` y conservá `lib/models.dart` y este archivo.
+
+## Modelo de datos (Firestore)
+
+```
+farmacias/{id}
+  nombre: string
+  direccion: string
+  telefono: string
+  whatsapp: string        // solo se muestra con plan destacado
+  lat: number | null
+  lng: number | null
+  destacada: bool         // plan pago
+  fotoUrl: string | null  // URL de Firebase Storage
+  servicios: string[]     // ej. "Vacunación", "Obras sociales", "Perfumería"
+
+turnos/{yyyy-MM-dd}       // el ID del documento es la fecha en que EMPIEZA el turno
+  farmaciaId: string
+  aviso: string           // opcional, ej. "Cambio de turno: hoy atiende Farmacia X"
+
+config/general
+  horaCambio: "08:30"     // hora en que cambia el turno
+```
+
+Los turnos se cargan **mes a mes** (vienen así del calendario oficial).
+
+## Regla clave: qué turno es "hoy"
+
+El turno dura 24 h y cambia a la `horaCambio` (por defecto 08:30), **no a medianoche**. Si ahora es antes de las 08:30, la farmacia de turno es la del documento del **día anterior**. Esta lógica tiene que estar en un solo lugar y tener tests unitarios (casos: 07:59, 08:30, 23:59, cambio de mes y de año).
+
+## Pantallas públicas (barra inferior: Hoy · Mapa · Calendario)
+
+Estilo: fondo gris verdoso claro `#F4F7F5`, verde farmacia `#0F6B42` como color principal, texto `#14211B`, secundario `#4F5F57`, tarjetas blancas con bordes redondeados (16–20 px), tipografía Inter o la del sistema. Botones de al menos 48 px de alto. Nada de emojis.
+
+1. **Hoy (inicio)**
+   - Encabezado verde con cruz de farmacia, "Turnos Claypole", la fecha larga ("Jueves 12 de noviembre") y el título "Farmacia de turno hoy".
+   - Tarjeta principal superpuesta al encabezado: foto del frente (**solo si `destacada` y hay `fotoUrl`**), chip "Abierta ahora · 24 horas", nombre, dirección, "De turno hasta mañana 8:30 h · a X km" (la distancia solo si hay ubicación), botones "Cómo llegar" (primario) y "Llamar".
+   - Si el turno tiene `aviso`, mostrarlo en un banner llamativo arriba de la tarjeta.
+   - Lista "Próximos turnos" con los 2–3 días siguientes (día corto, número, farmacia, dirección).
+   - Mantener presionado el título "Turnos Claypole" abre el **login de administrador** (acceso oculto).
+2. **Mapa / Detalle**
+   - Mapa a pantalla completa con el pin de la farmacia de turno (cruz blanca sobre pin verde, etiqueta "De turno") y el punto azul del usuario si dio permiso.
+   - Hoja inferior: foto del frente (si es destacada), chips "Abierta ahora" y "Destacada", nombre, distancia, filas con dirección, horario del turno y teléfono, chips de servicios (si es destacada), botones "Ir ahora" (abre navegación en Google Maps), "Llamar" y "WhatsApp" (este último solo si es destacada).
+3. **Calendario**
+   - Título "Calendario", mes y año, flechas para mes anterior y siguiente.
+   - Tira de días seleccionables y lista de turnos del mes (día, farmacia, dirección, "8:30 a 8:30 h"); el turno vigente marcado con "HOY".
+   - Tocar un turno abre su detalle.
+
+Estados vacíos y de error en todas las pantallas: sin conexión, sin turno cargado para hoy ("Todavía no está cargado el turno de hoy"), farmacia sin coordenadas (ocultar el mapa y dejar "Cómo llegar" buscando por dirección).
+
+## Panel de administrador
+
+Tono oscuro (`#1E2A25` en encabezados) para diferenciarlo de la app pública. Requiere login con Firebase Auth (email y contraseña). Un solo usuario admin, creado a mano desde la consola de Firebase.
+
+1. **Panel:** tarjeta "De turno hoy" con botón "Cambiar turno"; lista de farmacias con miniatura y una etiqueta "Destacada" o "Básico"; botón "+ Agregar"; botón para cerrar sesión.
+2. **Editar farmacia:** foto del frente con "Sacar foto" y "Galería" (comprimir a ~1280 px de ancho antes de subir a `farmacias/{id}/frente.jpg` en Storage); interruptor "Plan destacado"; campos nombre, dirección, teléfono, WhatsApp, latitud y longitud (con ayuda: "En Google Maps, mantené presionado el lugar y copiá las coordenadas"), servicios como chips editables; "Guardar cambios".
+3. **Cambiar turno:** elegir día (por defecto el turno vigente), ver quién estaba, elegir la farmacia que lo reemplaza de una lista, aviso opcional prellenado ("Cambio de turno: hoy atiende Farmacia X"), "Confirmar cambio" y mensaje de éxito "Turno actualizado en la app".
+4. **Cargar mes:** pantalla para asignar una farmacia a cada día de un mes de una sola vez (los turnos llegan mes a mes).
+
+## Seguridad
+
+- Reglas de Firestore: lectura pública de `farmacias`, `turnos` y `config`; escritura solo para el admin (verificar por UID o por custom claim `admin == true`).
+- Reglas de Storage: lectura pública de `farmacias/**`; escritura solo admin, solo imágenes, máximo 2 MB.
+- Incluir `firestore.rules` y `storage.rules` en el repo.
+- No subir al repo claves ni el archivo de firma (`.jks`, `key.properties`). Agregarlos al `.gitignore`.
+
+## Android
+
+- Permisos: `INTERNET`, `ACCESS_COARSE_LOCATION`, `ACCESS_FINE_LOCATION`, `CAMERA` (si `image_picker` lo necesita).
+- Bloque `<queries>` en el manifest para los intents `tel:`, `https:` y `geo:` (requisito de Android 11+ para `url_launcher`).
+- Nombre visible de la app: "Turnos Claypole".
+- Preparado para generar un `.aab` firmado para Play Store (documentar los pasos de firma en el README).
+
+## Entregables
+
+1. Proyecto Flutter que compila y corre en Android (`flutter run`).
+2. Todas las pantallas de arriba, conectadas a Firestore en tiempo real (streams).
+3. Tests unitarios de la lógica del turno vigente.
+4. `firestore.rules`, `storage.rules`.
+5. Un script o pantalla para cargar datos de ejemplo claramente ficticios ("Farmacia Ejemplo 1") para probar.
+6. `README.md` **en español y para principiante en Windows**: instalar dependencias, `flutterfire configure`, crear el usuario admin, cargar las farmacias reales, probar en el celular por USB y generar el `.aab`.
+
+## Cómo trabajar
+
+- Avanzá por etapas y verificá que compile al final de cada una: (1) proyecto, Firebase y modelo; (2) pantallas públicas; (3) panel admin; (4) reglas, tests y README.
+- Corré `flutter analyze` y `flutter test` antes de dar algo por terminado.
+- No inventes datos reales de farmacias: los carga el dueño.

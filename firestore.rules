@@ -1,0 +1,38 @@
+rules_version = '2';
+
+// Reglas de Firestore de Turnos Claypole.
+//
+// IMPORTANTE: reemplazá PEGAR_UID_DEL_ADMIN por el UID del usuario admin
+// (Firebase Console > Authentication > Users > columna "User UID").
+// También funciona si el usuario tiene el custom claim admin == true.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function esAdmin() {
+      return request.auth != null
+        && (request.auth.uid == 'PEGAR_UID_DEL_ADMIN'
+            || request.auth.token.admin == true);
+    }
+
+    match /farmacias/{id} {
+      allow read: if true;
+      allow write: if esAdmin();
+    }
+
+    match /turnos/{fecha} {
+      allow read: if true;
+      // El ID tiene que ser una fecha yyyy-MM-dd.
+      allow write: if esAdmin() && fecha.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    match /config/{doc} {
+      allow read: if true;
+      allow write: if esAdmin();
+    }
+
+    // Todo lo demás, cerrado.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
