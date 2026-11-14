@@ -5,9 +5,6 @@ library;
 
 import 'models.dart';
 
-/// Localidad que aparece en el título del mensaje.
-const kLocalidad = 'Claypole';
-
 /// Enlace de la app en Google Play. Se arma con el applicationId real
 /// (android/app/build.gradle.kts). Funciona una vez publicada la app; durante
 /// la prueba cerrada solo lo pueden abrir los testers anotados.
@@ -34,33 +31,58 @@ String? motivoParaNoCompartir(List<Farmacia> farmacias) {
   return null;
 }
 
-/// Mensaje con el formato pedido. [desde] y [hasta] son el inicio y el fin
-/// del turno; [farmacias] las que están de turno (hoy es una por día).
+/// "13/11 – 08:00 hs"
+String fechaHoraCorta(DateTime f) {
+  String dos(int n) => n.toString().padLeft(2, '0');
+  return '${dos(f.day)}/${dos(f.month)} – ${dos(f.hour)}:${dos(f.minute)} hs';
+}
+
+const _separador = '━━━━━━━━━━━━━━';
+
+/// Mensaje para WhatsApp. [desde] y [hasta] son el inicio y el fin del turno;
+/// [farmacias] las que están de turno (hoy es una por día). Los emojis son
+/// solo del mensaje: en las pantallas de la app no se usan.
 String mensajeTurno({
   required DateTime desde,
   required DateTime hasta,
   required List<Farmacia> farmacias,
-  String localidad = kLocalidad,
   String enlace = kEnlaceDescarga,
 }) {
+  final titulo = farmacias.length > 1
+      ? 'FARMACIAS DE TURNO'
+      : 'FARMACIA DE TURNO';
   final b = StringBuffer()
-    ..writeln('FARMACIAS DE TURNO – ${localidad.toUpperCase()}')
+    ..writeln('💚 FARMACIA DE TURNO')
     ..writeln()
-    ..writeln('Desde: ${fechaHoraLarga(desde)}')
-    ..writeln('Hasta: ${fechaHoraLarga(hasta)}')
+    ..writeln('🕗 TURNO VIGENTE')
+    ..writeln('Desde: ${fechaHoraCorta(desde)}')
+    ..writeln('Hasta: ${fechaHoraCorta(hasta)}')
     ..writeln()
-    ..writeln('Farmacias disponibles:');
+    ..writeln(_separador)
+    ..writeln()
+    ..writeln('🏥 $titulo');
   for (final f in farmacias) {
     b
       ..writeln()
-      ..writeln('• ${f.nombre}')
-      ..writeln('Dirección: ${f.direccion}');
-    if (f.telefono.trim().isNotEmpty) b.writeln('Teléfono: ${f.telefono}');
+      ..writeln('💊 ${f.nombre}')
+      ..writeln()
+      ..writeln('📍 Dirección: ${f.direccion}');
+    if (f.telefono.trim().isNotEmpty) {
+      b
+        ..writeln()
+        ..writeln('📞 Teléfono: ${f.telefono}');
+    }
   }
   b
     ..writeln()
-    ..writeln('Descargá la aplicación:')
-    ..write(enlace);
+    ..writeln(_separador)
+    ..writeln()
+    ..writeln('📲 Consultá tu farmacia de turno desde nuestra aplicación.')
+    ..writeln()
+    ..writeln('👇 DESCARGÁ LA APP GRATIS')
+    ..writeln(enlace)
+    ..writeln()
+    ..write('💚 Farmacias de Turno');
   return b.toString();
 }
 

@@ -96,26 +96,80 @@ void main() {
 
     test('arma el formato pedido con los datos de la farmacia', () {
       final m = mensajeTurno(
-        desde: DateTime(2026, 11, 12, 8),
-        hasta: DateTime(2026, 11, 13, 8),
+        desde: DateTime(2026, 11, 13, 8),
+        hasta: DateTime(2026, 11, 14, 8),
         farmacias: [real],
       );
       expect(
         m,
-        'FARMACIAS DE TURNO – CLAYPOLE\n'
+        '💚 FARMACIA DE TURNO\n'
         '\n'
-        'Desde: Jueves 12 de noviembre, 08:00 h\n'
-        'Hasta: Viernes 13 de noviembre, 08:00 h\n'
+        '🕗 TURNO VIGENTE\n'
+        'Desde: 13/11 – 08:00 hs\n'
+        'Hasta: 14/11 – 08:00 hs\n'
         '\n'
-        'Farmacias disponibles:\n'
+        '━━━━━━━━━━━━━━\n'
         '\n'
-        '• Farmacia Del Centro\n'
-        'Dirección: Av. Siempreviva 742\n'
-        'Teléfono: 4200-0000\n'
+        '🏥 FARMACIA DE TURNO\n'
         '\n'
-        'Descargá la aplicación:\n'
-        '$kEnlaceDescarga',
+        '💊 Farmacia Del Centro\n'
+        '\n'
+        '📍 Dirección: Av. Siempreviva 742\n'
+        '\n'
+        '📞 Teléfono: 4200-0000\n'
+        '\n'
+        '━━━━━━━━━━━━━━\n'
+        '\n'
+        '📲 Consultá tu farmacia de turno desde nuestra aplicación.\n'
+        '\n'
+        '👇 DESCARGÁ LA APP GRATIS\n'
+        '$kEnlaceDescarga\n'
+        '\n'
+        '💚 Farmacias de Turno',
       );
+    });
+
+    test('el enlace es el de esta app, no otro', () {
+      expect(
+        kEnlaceDescarga,
+        'https://play.google.com/store/apps/details?id=com.turnosclaypole.turnos_claypole',
+      );
+    });
+
+    test('fin de año: 31/12 a 01/01', () {
+      final m = mensajeTurno(
+        desde: DateTime(2026, 12, 31, 8),
+        hasta: DateTime(2027, 1, 1, 8),
+        farmacias: [real],
+      );
+      expect(m, contains('Desde: 31/12 – 08:00 hs\nHasta: 01/01 – 08:00 hs'));
+    });
+
+    test('con dos farmacias el título va en plural', () {
+      final m = mensajeTurno(
+        desde: DateTime(2026, 11, 13, 8),
+        hasta: DateTime(2026, 11, 14, 8),
+        farmacias: [
+          real,
+          const Farmacia(
+            id: 'y',
+            nombre: 'Farmacia Otra',
+            direccion: 'Calle 2',
+          ),
+        ],
+      );
+      expect(m, contains('🏥 FARMACIAS DE TURNO'));
+      expect(m, contains('💊 Farmacia Del Centro'));
+      expect(m, contains('💊 Farmacia Otra'));
+    });
+
+    test('los emojis llegan bien codificados al enlace de WhatsApp', () {
+      final texto = mensajeTurno(
+        desde: DateTime(2026, 11, 13, 8),
+        hasta: DateTime(2026, 11, 14, 8),
+        farmacias: [real],
+      );
+      expect(enlaceWhatsapp(texto).queryParameters['text'], texto);
     });
 
     test('sin teléfono no agrega la línea vacía', () {
