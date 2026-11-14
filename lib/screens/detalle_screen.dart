@@ -316,7 +316,7 @@ class _ContenidoHoja extends StatelessWidget {
               spacing: 8,
               runSpacing: 6,
               children: [
-                if (vigente) const ChipEstado.abierta(texto: 'Abierta ahora'),
+                if (vigente) const ChipEstado.deTurno(texto: 'De turno ahora'),
                 if (!vigente)
                   ChipEstado(
                     texto: 'Turno del ${fechaLarga(turno.fecha).toLowerCase()}',
@@ -403,6 +403,8 @@ class _ContenidoHoja extends StatelessWidget {
                   ),
               ],
             ),
+            const SizedBox(height: 14),
+            AvisoConfirmar(hayTelefono: farmacia.telefono.isNotEmpty),
           ],
         );
       },

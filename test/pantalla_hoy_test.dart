@@ -60,6 +60,14 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('COMPARTIR TURNO'), findsOneWidget);
+    expect(find.textContaining('De turno · 24 horas'), findsOneWidget);
+    expect(find.textContaining('Abierta ahora'), findsNothing);
+    expect(
+      find.text(
+        'Te recomendamos llamar antes para confirmar que esté abierta.',
+      ),
+      findsOneWidget,
+    );
 
     // Pasa un segundo: 04:15:45.
     ahora = ahora.add(const Duration(seconds: 1));

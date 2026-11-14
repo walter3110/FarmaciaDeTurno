@@ -117,7 +117,7 @@ class Tarjeta extends StatelessWidget {
   }
 }
 
-/// Chip chico de estado ("Abierta ahora", "Destacada", "HOY").
+/// Chip chico de estado ("De turno", "Destacada", "HOY").
 class ChipEstado extends StatelessWidget {
   const ChipEstado({
     super.key,
@@ -128,7 +128,7 @@ class ChipEstado extends StatelessWidget {
     this.punto = false,
   });
 
-  const ChipEstado.abierta({super.key, this.texto = 'Abierta ahora · 24 horas'})
+  const ChipEstado.deTurno({super.key, this.texto = 'De turno · 24 horas'})
     : fondo = AppColors.verdeClaro,
       color = AppColors.verde,
       icono = null,
@@ -356,4 +356,41 @@ class _GloboPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _GloboPainter old) => old.color != color;
+}
+
+/// Aviso chico debajo de los botones: los datos son orientativos.
+class AvisoConfirmar extends StatelessWidget {
+  const AvisoConfirmar({super.key, this.hayTelefono = true});
+
+  /// Sin teléfono cargado no tiene sentido decir "llamar".
+  final bool hayTelefono;
+
+  static const textoConTelefono =
+      'Te recomendamos llamar antes para confirmar que esté abierta.';
+  static const textoSinTelefono =
+      'Te recomendamos confirmar antes que esté abierta.';
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Padding(
+          padding: EdgeInsets.only(top: 1),
+          child: Icon(
+            Icons.info_outline,
+            size: 17,
+            color: AppColors.secundario,
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            hayTelefono ? textoConTelefono : textoSinTelefono,
+            style: const TextStyle(color: AppColors.secundario, fontSize: 13),
+          ),
+        ),
+      ],
+    );
+  }
 }

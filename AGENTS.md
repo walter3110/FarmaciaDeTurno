@@ -59,15 +59,15 @@ Estilo (paleta verde claro, en `lib/theme.dart`): fondo verde menta `#F1F8F5`, v
 
 1. **Hoy (inicio)**
    - Encabezado verde con cruz de farmacia, "Turnos Claypole", la fecha larga ("Jueves 12 de noviembre") y el título "Farmacia de turno hoy".
-   - Tarjeta principal superpuesta al encabezado: foto del frente (**solo si `destacada` y hay `fotoUrl`**), chip "Abierta ahora · 24 horas", nombre, dirección, "De turno hasta mañana 8:00 h · a X km" (la distancia solo si hay ubicación), botones "Cómo llegar" (primario) y "Llamar".
+   - Tarjeta principal superpuesta al encabezado: foto del frente (**solo si `destacada` y hay `fotoUrl`**), chip "De turno · 24 horas", nombre, dirección, "De turno hasta mañana 8:00 h · a X km" (la distancia solo si hay ubicación), botones "Cómo llegar" (primario) y "Llamar", y debajo el aviso "Te recomendamos llamar antes para confirmar que esté abierta." (no se promete que esté abierta: los datos son orientativos).
    - Si el turno tiene `aviso`, mostrarlo en un banner llamativo arriba de la tarjeta.
    - Reloj "EL TURNO TERMINA EN" (horas, minutos, segundos) que se actualiza cada segundo, con la fecha y hora de finalización. Al llegar a cero pasa solo al turno siguiente.
-   - Botón "COMPARTIR TURNO" que abre WhatsApp con el turno (desde/hasta, farmacia, dirección, teléfono y enlace de descarga). No comparte farmacias de ejemplo.
+   - Botón "COMPARTIR TURNO" que abre WhatsApp con el turno (desde/hasta, farmacia, dirección, teléfono, recomendación de llamar antes y enlace de descarga). No comparte farmacias de ejemplo.
    - Lista "Próximos turnos" con los 2–3 días siguientes (día corto, número, farmacia, dirección).
    - Mantener presionado el título "Turnos Claypole" abre el **login de administrador** (acceso oculto).
 2. **Mapa / Detalle**
    - Mapa a pantalla completa con el pin de la farmacia de turno (cruz blanca sobre pin verde, etiqueta "De turno") y el punto azul del usuario si dio permiso.
-   - Hoja inferior: foto del frente (si es destacada), chips "Abierta ahora" y "Destacada", nombre, distancia, filas con dirección, horario del turno y teléfono, chips de servicios (si es destacada), botones "Ir ahora" (abre navegación en Google Maps), "Llamar" y "WhatsApp" (este último solo si es destacada).
+   - Hoja inferior: foto del frente (si es destacada), chips "De turno ahora" y "Destacada", nombre, distancia, filas con dirección, horario del turno y teléfono, chips de servicios (si es destacada), botones "Ir ahora" (abre navegación en Google Maps), "Llamar" y "WhatsApp" (este último solo si es destacada), y el mismo aviso de llamar antes.
 3. **Calendario**
    - Título "Calendario", mes y año, flechas para mes anterior y siguiente.
    - Tira de días seleccionables y lista de turnos del mes (día, farmacia, dirección, "8:00 a 8:00 h"); el turno vigente marcado con "HOY".

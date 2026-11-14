@@ -295,7 +295,7 @@ class _TarjetaTurno extends StatelessWidget {
                 spacing: 8,
                 runSpacing: 6,
                 children: [
-                  const ChipEstado.abierta(),
+                  const ChipEstado.deTurno(),
                   if (farmacia.destacada) const ChipEstado.destacada(),
                 ],
               ),
@@ -353,6 +353,8 @@ class _TarjetaTurno extends StatelessWidget {
                   ],
                 ],
               ),
+              const SizedBox(height: 12),
+              AvisoConfirmar(hayTelefono: farmacia.telefono.isNotEmpty),
             ],
           ),
         ),

@@ -118,6 +118,8 @@ void main() {
         '\n'
         '📞 Teléfono: 4200-0000\n'
         '\n'
+        '☎️ Recomendamos llamar antes para confirmar disponibilidad.\n'
+        '\n'
         '━━━━━━━━━━━━━━\n'
         '\n'
         '📲 Consultá tu farmacia de turno desde nuestra aplicación.\n'

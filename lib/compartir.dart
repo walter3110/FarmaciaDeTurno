@@ -75,6 +75,8 @@ String mensajeTurno({
   }
   b
     ..writeln()
+    ..writeln('☎️ Recomendamos llamar antes para confirmar disponibilidad.')
+    ..writeln()
     ..writeln(_separador)
     ..writeln()
     ..writeln('📲 Consultá tu farmacia de turno desde nuestra aplicación.')
