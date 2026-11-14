@@ -10,7 +10,7 @@ service cloud.firestore {
 
     function esAdmin() {
       return request.auth != null
-        && (request.auth.uid == 'PEGAR_UID_DEL_ADMIN'
+        && (request.auth.uid == 'W729kKzC1zMtAX7A7mkn77ocSaE2'
             || request.auth.token.admin == true);
     }
 
