@@ -117,27 +117,10 @@ class _CalendarioScreenState extends State<CalendarioScreen> {
                   ],
                 ),
               ),
-              SizedBox(
-                height: MediaQuery.textScalerOf(context).scale(56) + 20,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 10,
-                  ),
-                  itemCount: dias.length,
-                  separatorBuilder: (_, _) => const SizedBox(width: 8),
-                  itemBuilder: (context, i) {
-                    final dia = dias[i];
-                    final sel =
-                        _seleccionado != null && mismoDia(dia, _seleccionado!);
-                    return InkWell(
-                      borderRadius: BorderRadius.circular(14),
-                      onTap: () => _seleccionar(dia),
-                      child: CajaFecha(fecha: dia, resaltada: sel),
-                    );
-                  },
-                ),
+              TiraDias(
+                dias: dias,
+                seleccionado: _seleccionado,
+                onSeleccionar: _seleccionar,
               ),
               Expanded(
                 child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
@@ -286,6 +269,77 @@ class _FilaTurno extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Tira horizontal de días del mes ("DOM 1", "LUN 2", ...).
+///
+/// No tiene alto fijo: toma el que necesiten las cajitas, así no se corta
+/// aunque el celular use letra grande. Al abrirse, muestra el día elegido.
+class TiraDias extends StatefulWidget {
+  const TiraDias({
+    super.key,
+    required this.dias,
+    required this.seleccionado,
+    required this.onSeleccionar,
+  });
+
+  final List<DateTime> dias;
+  final DateTime? seleccionado;
+  final ValueChanged<DateTime> onSeleccionar;
+
+  @override
+  State<TiraDias> createState() => _TiraDiasState();
+}
+
+class _TiraDiasState extends State<TiraDias> {
+  final _claveElegido = GlobalKey();
+
+  @override
+  void initState() {
+    super.initState();
+    _mostrarElegido();
+  }
+
+  @override
+  void didUpdateWidget(TiraDias old) {
+    super.didUpdateWidget(old);
+    if (old.dias.first != widget.dias.first) _mostrarElegido();
+  }
+
+  void _mostrarElegido() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final ctx = _claveElegido.currentContext;
+      if (mounted && ctx != null) {
+        Scrollable.ensureVisible(ctx, alignment: 0.5);
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final sel = widget.seleccionado;
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (final dia in widget.dias) ...[
+            if (dia != widget.dias.first) const SizedBox(width: 8),
+            InkWell(
+              key: sel != null && mismoDia(dia, sel) ? _claveElegido : null,
+              borderRadius: BorderRadius.circular(14),
+              onTap: () => widget.onSeleccionar(dia),
+              child: CajaFecha(
+                fecha: dia,
+                resaltada: sel != null && mismoDia(dia, sel),
+              ),
+            ),
+          ],
+        ],
       ),
     );
   }
