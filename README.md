@@ -217,10 +217,15 @@ Panel > **+ Agregar**:
 
 ### Hora de cambio del turno
 
-Por defecto el turno cambia a las **08:30**. Si alguna vez cambia, en Firebase
-Console > Firestore > colección `config` > documento `general` > campo
-`horaCambio` (texto, formato `"08:30"`). Los datos de ejemplo crean ese
-documento; si no los usaste, crealo a mano.
+El turno cambia a las **08:00** y dura 24 horas. La app usa siempre la hora
+de Argentina, aunque el celular tenga otra zona horaria configurada.
+
+La hora se puede cambiar sin tocar el código: en Firebase Console >
+Firestore > colección `config` > documento `general` > campo `horaCambio`
+(texto, formato `"08:00"`). Si ese documento no existe, la app usa 08:00.
+
+> Las versiones anteriores de "Cargar datos de ejemplo" guardaban `"08:30"`
+> en ese campo. Si los usaste, cambialo a `"08:00"` o borrá el documento.
 
 ### Cómo se guarda todo en Firestore
 
@@ -228,7 +233,7 @@ documento; si no los usaste, crealo a mano.
 farmacias/{id}        nombre, direccion, telefono, whatsapp, lat, lng,
                       destacada, fotoUrl, servicios[]
 turnos/{yyyy-MM-dd}   farmaciaId, aviso     (el ID es el día en que EMPIEZA)
-config/general        horaCambio: "08:30"
+config/general        horaCambio: "08:00"
 ```
 
 ## 8. Generar el .aab firmado para Google Play
@@ -289,7 +294,7 @@ es el que se sube en Google Play Console (https://play.google.com/console).
 lib/
   main.dart               arranque, Firebase y barra inferior (Hoy · Mapa · Calendario)
   models.dart             Farmacia, Turno y fechas en español
-  turno_logic.dart        ÚNICO lugar que decide qué turno es "hoy" (cambio 08:30)
+  turno_logic.dart        ÚNICO lugar que decide qué turno es "hoy" (cambio 08:00, hora de Argentina)
   datos.dart              datos en tiempo real compartidos por las pantallas
   repo.dart               lecturas y escrituras en Firestore/Storage, datos de ejemplo
   ubicacion.dart          ubicación del usuario (opcional) y distancias
@@ -297,7 +302,9 @@ lib/
   theme.dart, widgets.dart colores y piezas visuales reutilizables
   screens/                Hoy, Mapa/Detalle, Calendario
   admin/                  login, panel, editar farmacia, cambiar turno, cargar mes
-test/turno_logic_test.dart pruebas de la regla del turno (07:59, 08:30, 23:59, mes y año)
+test/turno_logic_test.dart pruebas de la regla del turno (07:59, 08:00, 23:59, mes y año)
+test/cuenta_regresiva_y_compartir_test.dart  reloj, hora de Argentina y mensaje de WhatsApp
+test/pantalla_hoy_test.dart  pantalla Hoy: el reloj avanza y cambia de turno solo
 firestore.rules, storage.rules, firebase.json
 ```
 
@@ -311,8 +318,8 @@ flutter analyze
 flutter test
 ```
 
-**Regla del turno:** el turno dura 24 h y cambia a la `horaCambio` (08:30),
-no a medianoche. Antes de las 08:30 sigue de turno la farmacia del día
+**Regla del turno:** el turno dura 24 h y cambia a la `horaCambio` (08:00),
+no a medianoche. Antes de las 08:00 sigue de turno la farmacia del día
 anterior. Está en `lib/turno_logic.dart` y probado en
 `test/turno_logic_test.dart`.
 
@@ -326,7 +333,7 @@ mucho, conviene pasar a un proveedor de mapas con plan propio.
 |---|---|
 | "Falta configurar Firebase" | Corré `flutterfire configure` (paso 4). |
 | En el panel, al guardar: "Sin permiso" | El UID en `firestore.rules` / `storage.rules` no coincide con el del admin, o no publicaste las reglas (paso 5). |
-| "Todavía no está cargado el turno de hoy" | Falta el documento `turnos/AAAA-MM-DD` de hoy (o de ayer si son antes de las 8:30). Cargalo desde "Cargar mes". |
+| "Todavía no está cargado el turno de hoy" | Falta el documento `turnos/AAAA-MM-DD` de hoy (o de ayer si son antes de las 8:00). Cargalo desde "Cargar mes". |
 | No aparece la distancia | El usuario no dio permiso de ubicación o tiene el GPS apagado. La app funciona igual. |
 | El mapa queda gris | Sin internet, o la farmacia no tiene coordenadas. |
 | `flutter devices` no muestra el celular | Revisá "Depuración por USB", aceptá el cartel en el teléfono, probá otro cable. |

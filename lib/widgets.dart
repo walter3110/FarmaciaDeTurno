@@ -101,7 +101,10 @@ class Tarjeta extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: Colors.white,
-      borderRadius: BorderRadius.circular(18),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: const BorderSide(color: AppColors.borde),
+      ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
@@ -152,30 +155,42 @@ class ChipEstado extends StatelessWidget {
         color: fondo,
         borderRadius: BorderRadius.circular(999),
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (punto) ...[
-            Container(
-              width: 8,
-              height: 8,
-              decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-            ),
-            const SizedBox(width: 6),
+      // Un solo Text: se achica con "..." si no entra, y funciona tanto
+      // dentro de un Wrap como de una fila sin ancho fijo.
+      child: Text.rich(
+        TextSpan(
+          children: [
+            if (punto)
+              WidgetSpan(
+                alignment: PlaceholderAlignment.middle,
+                child: Container(
+                  width: 8,
+                  height: 8,
+                  margin: const EdgeInsets.only(right: 6),
+                  decoration: BoxDecoration(
+                    color: color,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+              ),
+            if (icono != null)
+              WidgetSpan(
+                alignment: PlaceholderAlignment.middle,
+                child: Padding(
+                  padding: const EdgeInsets.only(right: 4),
+                  child: Icon(icono, size: 14, color: color),
+                ),
+              ),
+            TextSpan(text: texto),
           ],
-          if (icono != null) ...[
-            Icon(icono, size: 14, color: color),
-            const SizedBox(width: 4),
-          ],
-          Text(
-            texto,
-            style: TextStyle(
-              color: color,
-              fontSize: 12.5,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ],
+        ),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          color: color,
+          fontSize: 12.5,
+          fontWeight: FontWeight.w700,
+        ),
       ),
     );
   }
@@ -284,4 +299,61 @@ class FranjaSinConexion extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Ícono de WhatsApp dibujado (globo de diálogo redondo con un teléfono).
+/// Material Icons no lo incluye y así evitamos sumar imágenes o paquetes.
+class IconoWhatsapp extends StatelessWidget {
+  const IconoWhatsapp({super.key, this.tamano = 22, this.color = Colors.white});
+
+  final double tamano;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: tamano,
+      height: tamano,
+      child: CustomPaint(
+        painter: _GloboPainter(color),
+        child: Center(
+          child: Icon(Icons.call, size: tamano * 0.5, color: color),
+        ),
+      ),
+    );
+  }
+}
+
+class _GloboPainter extends CustomPainter {
+  _GloboPainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final trazo = size.width * 0.09;
+    final pincel = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = trazo
+      ..strokeJoin = StrokeJoin.round;
+    final c = Offset(size.width / 2, size.height / 2);
+    final r = size.width / 2 - trazo;
+    // Círculo abierto abajo a la izquierda, donde va la "colita".
+    canvas.drawArc(
+      Rect.fromCircle(center: c, radius: r),
+      2.35,
+      5.4,
+      false,
+      pincel,
+    );
+    final colita = Path()
+      ..moveTo(c.dx + r * -0.70, c.dy + r * 0.70)
+      ..lineTo(size.width * 0.06, size.height * 0.94)
+      ..lineTo(c.dx + r * -0.25, c.dy + r * 0.97);
+    canvas.drawPath(colita, pincel);
+  }
+
+  @override
+  bool shouldRepaint(covariant _GloboPainter old) => old.color != color;
 }

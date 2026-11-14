@@ -26,7 +26,7 @@ class _CalendarioScreenState extends State<CalendarioScreen> {
   @override
   void initState() {
     super.initState();
-    final hoy = fechaTurnoVigente(DateTime.now());
+    final hoy = soloFecha(fechaTurnoVigente(ahoraArgentina()));
     _mes = DateTime(hoy.year, hoy.month);
     _seleccionado = hoy;
     _crearStream();
@@ -70,127 +70,136 @@ class _CalendarioScreenState extends State<CalendarioScreen> {
 
     return SafeArea(
       bottom: false,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 16, 8, 4),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'Calendario',
-                        style: TextStyle(
-                          fontSize: 26,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      Text(
-                        mesAnio(_mes),
-                        style: const TextStyle(
-                          fontSize: 16,
-                          color: AppColors.secundario,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                IconButton(
-                  tooltip: 'Mes anterior',
-                  iconSize: 28,
-                  onPressed: () => _cambiarMes(-1),
-                  icon: const Icon(Icons.chevron_left),
-                ),
-                IconButton(
-                  tooltip: 'Mes siguiente',
-                  iconSize: 28,
-                  onPressed: () => _cambiarMes(1),
-                  icon: const Icon(Icons.chevron_right),
-                ),
-              ],
-            ),
-          ),
-          SizedBox(
-            height: 76,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-              itemCount: dias.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 8),
-              itemBuilder: (context, i) {
-                final dia = dias[i];
-                final sel =
-                    _seleccionado != null && mismoDia(dia, _seleccionado!);
-                return InkWell(
-                  borderRadius: BorderRadius.circular(14),
-                  onTap: () => _seleccionar(dia),
-                  child: CajaFecha(fecha: dia, resaltada: sel),
-                );
-              },
-            ),
-          ),
-          Expanded(
-            child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-              stream: _stream,
-              builder: (context, snap) {
-                if (snap.hasError) {
-                  return EstadoMensaje(
-                    icono: Icons.wifi_off,
-                    titulo: 'No pudimos cargar el calendario',
-                    texto: 'Revisá tu conexión a internet.',
-                    accion: () => setState(_crearStream),
-                  );
-                }
-                if (!snap.hasData) {
-                  return const Center(child: CircularProgressIndicator());
-                }
-                final turnos = snap.data!.docs
-                    .map(Turno.fromDoc)
-                    .toList(growable: false);
-                if (turnos.isEmpty) {
-                  return EstadoMensaje(
-                    icono: Icons.event_busy,
-                    titulo:
-                        'No hay turnos cargados para ${mesAnio(_mes).toLowerCase()}',
-                    texto: snap.data!.metadata.isFromCache
-                        ? 'Estás sin conexión.'
-                        : 'Los turnos se cargan mes a mes.',
-                  );
-                }
-                return ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: kAnchoMaximo),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 16, 8, 4),
+                child: Row(
                   children: [
-                    if (snap.data!.metadata.isFromCache) ...[
-                      const FranjaSinConexion(),
-                      const SizedBox(height: 10),
-                    ],
-                    for (final t in turnos)
-                      Padding(
-                        key: _claves.putIfAbsent(t.id, GlobalKey.new),
-                        padding: const EdgeInsets.only(bottom: 10),
-                        child: _FilaTurno(
-                          turno: t,
-                          farmacia: datos.farmacias[t.farmaciaId],
-                          esHoy: esTurnoVigente(
-                            t.fecha,
-                            datos.ahora,
-                            datos.horaCambio,
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Calendario',
+                            style: TextStyle(
+                              color: AppColors.petroleo,
+                              fontSize: 26,
+                              fontWeight: FontWeight.w800,
+                            ),
                           ),
-                          seleccionado:
-                              _seleccionado != null &&
-                              mismoDia(t.fecha, _seleccionado!),
-                          horaCambio: datos.horaCambio,
-                        ),
+                          Text(
+                            mesAnio(_mes),
+                            style: const TextStyle(
+                              fontSize: 16,
+                              color: AppColors.secundario,
+                            ),
+                          ),
+                        ],
                       ),
+                    ),
+                    IconButton(
+                      tooltip: 'Mes anterior',
+                      iconSize: 28,
+                      onPressed: () => _cambiarMes(-1),
+                      icon: const Icon(Icons.chevron_left),
+                    ),
+                    IconButton(
+                      tooltip: 'Mes siguiente',
+                      iconSize: 28,
+                      onPressed: () => _cambiarMes(1),
+                      icon: const Icon(Icons.chevron_right),
+                    ),
                   ],
-                );
-              },
-            ),
+                ),
+              ),
+              SizedBox(
+                height: MediaQuery.textScalerOf(context).scale(56) + 20,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 10,
+                  ),
+                  itemCount: dias.length,
+                  separatorBuilder: (_, _) => const SizedBox(width: 8),
+                  itemBuilder: (context, i) {
+                    final dia = dias[i];
+                    final sel =
+                        _seleccionado != null && mismoDia(dia, _seleccionado!);
+                    return InkWell(
+                      borderRadius: BorderRadius.circular(14),
+                      onTap: () => _seleccionar(dia),
+                      child: CajaFecha(fecha: dia, resaltada: sel),
+                    );
+                  },
+                ),
+              ),
+              Expanded(
+                child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+                  stream: _stream,
+                  builder: (context, snap) {
+                    if (snap.hasError) {
+                      return EstadoMensaje(
+                        icono: Icons.wifi_off,
+                        titulo: 'No pudimos cargar el calendario',
+                        texto: 'Revisá tu conexión a internet.',
+                        accion: () => setState(_crearStream),
+                      );
+                    }
+                    if (!snap.hasData) {
+                      return const Center(child: CircularProgressIndicator());
+                    }
+                    final turnos = snap.data!.docs
+                        .map(Turno.fromDoc)
+                        .toList(growable: false);
+                    if (turnos.isEmpty) {
+                      return EstadoMensaje(
+                        icono: Icons.event_busy,
+                        titulo:
+                            'No hay turnos cargados para ${mesAnio(_mes).toLowerCase()}',
+                        texto: snap.data!.metadata.isFromCache
+                            ? 'Estás sin conexión.'
+                            : 'Los turnos se cargan mes a mes.',
+                      );
+                    }
+                    return ListView(
+                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                      children: [
+                        if (snap.data!.metadata.isFromCache) ...[
+                          const FranjaSinConexion(),
+                          const SizedBox(height: 10),
+                        ],
+                        for (final t in turnos)
+                          Padding(
+                            key: _claves.putIfAbsent(t.id, GlobalKey.new),
+                            padding: const EdgeInsets.only(bottom: 10),
+                            child: _FilaTurno(
+                              turno: t,
+                              farmacia: datos.farmacias[t.farmaciaId],
+                              esHoy: esTurnoVigente(
+                                t.fecha,
+                                datos.ahora,
+                                datos.horaCambio,
+                              ),
+                              seleccionado:
+                                  _seleccionado != null &&
+                                  mismoDia(t.fecha, _seleccionado!),
+                              horaCambio: datos.horaCambio,
+                            ),
+                          ),
+                      ],
+                    );
+                  },
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }

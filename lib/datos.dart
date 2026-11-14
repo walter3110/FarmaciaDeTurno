@@ -10,16 +10,39 @@ import 'turno_logic.dart';
 /// Estado compartido por las pantallas públicas: farmacias, hora de cambio y
 /// los turnos de los próximos días, todo en tiempo real.
 class DatosApp extends ChangeNotifier {
-  DatosApp({DateTime Function()? reloj}) : _reloj = reloj ?? DateTime.now {
+  DatosApp({DateTime Function()? reloj})
+    : _reloj = reloj ?? ahoraArgentina,
+      _fijo = false {
     _ahora = _reloj();
     _escucharFarmacias();
     _escucharConfig();
     _escucharVentana();
-    // Revisa cada 30 s si cambió el turno (por ejemplo, a las 8:30).
+    // Revisa cada 30 s si cambió el turno (por ejemplo, a las 8:00).
+    // El reloj de cuenta regresiva además llama a actualizarAhora() en el
+    // segundo exacto del cambio.
     _timer = Timer.periodic(const Duration(seconds: 30), (_) => _tic());
   }
 
+  /// Solo para tests y capturas: datos fijos, sin conectarse a Firebase.
+  @visibleForTesting
+  DatosApp.fijo({
+    required DateTime Function() reloj,
+    Map<String, Farmacia> farmacias = const {},
+    List<Turno> turnos = const [],
+    this.horaCambio = HoraCambio.porDefecto,
+  }) : _reloj = reloj, // ignore: prefer_initializing_formals
+       _fijo = true {
+    _ahora = _reloj();
+    this.farmacias = Map.of(farmacias);
+    for (final t in turnos) {
+      _turnos[t.id] = t;
+    }
+    farmaciasCargadas = true;
+    turnosCargados = true;
+  }
+
   final DateTime Function() _reloj;
+  final bool _fijo;
   late DateTime _ahora;
   Timer? _timer;
 
@@ -36,8 +59,11 @@ class DatosApp extends ChangeNotifier {
   bool sinConexion = false;
   Object? error;
 
+  /// Hora actual de Argentina (ver [ahoraArgentina]).
   DateTime get ahora => _ahora;
-  DateTime get fechaVigente => fechaTurnoVigente(_ahora, horaCambio);
+
+  /// Fecha del turno vigente, como fecha local sin hora.
+  DateTime get fechaVigente => soloFecha(fechaTurnoVigente(_ahora, horaCambio));
   bool get cargando => !farmaciasCargadas || !turnosCargados;
 
   Turno? get turnoHoy => _turnos[idDeFecha(fechaVigente)];
@@ -55,15 +81,23 @@ class DatosApp extends ChangeNotifier {
     return res;
   }
 
+  /// Lee el reloj en este momento (hora de Argentina). Lo usa la cuenta
+  /// regresiva para actualizarse cada segundo con el mismo reloj que la app.
+  DateTime horaActual() => _reloj();
+
+  /// Vuelve a leer la hora y, si cambió el turno, actualiza todo.
+  void actualizarAhora() => _tic();
+
   void _tic() {
     final antes = fechaVigente;
     _ahora = _reloj();
-    if (!mismoDia(antes, fechaVigente)) _escucharVentana();
+    if (!_fijo && !mismoDia(antes, fechaVigente)) _escucharVentana();
     notifyListeners();
   }
 
   /// Fuerza a reintentar las suscripciones (botón "Reintentar").
   void reintentar() {
+    if (_fijo) return;
     error = null;
     _escucharFarmacias();
     _escucharConfig();
@@ -92,7 +126,7 @@ class DatosApp extends ChangeNotifier {
         notifyListeners();
       },
       onError: (_) {
-        /* si falla, queda 08:30 */
+        /* si falla, queda la hora por defecto */
       },
     );
   }

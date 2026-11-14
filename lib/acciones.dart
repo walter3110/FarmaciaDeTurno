@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'compartir.dart';
 import 'models.dart';
+import 'turno_logic.dart';
 
 /// Abre una URL en otra app y avisa si no se pudo.
 Future<void> _abrir(BuildContext context, Uri uri) async {
@@ -40,4 +42,25 @@ Future<void> comoLlegar(BuildContext context, Farmacia f) {
       'destination': destino,
     }),
   );
+}
+
+/// Comparte por WhatsApp el turno que empieza el día [fecha].
+/// Si no hay datos reales para compartir, avisa y no abre nada.
+Future<void> compartirTurno(
+  BuildContext context, {
+  required DateTime fecha,
+  required HoraCambio horaCambio,
+  required List<Farmacia> farmacias,
+}) async {
+  final motivo = motivoParaNoCompartir(farmacias);
+  if (motivo != null) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(motivo)));
+    return;
+  }
+  final texto = mensajeTurno(
+    desde: inicioDeTurno(fecha, horaCambio),
+    hasta: finDeTurno(fecha, horaCambio),
+    farmacias: farmacias,
+  );
+  await _abrir(context, enlaceWhatsapp(texto));
 }

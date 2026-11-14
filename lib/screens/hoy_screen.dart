@@ -10,6 +10,7 @@ import '../theme.dart';
 import '../turno_logic.dart';
 import '../ubicacion.dart';
 import '../widgets.dart';
+import 'cuenta_regresiva.dart';
 import 'detalle_screen.dart';
 
 class HoyScreen extends StatelessWidget {
@@ -20,18 +21,25 @@ class HoyScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final datos = DatosScope.of(context);
-    final topInset = MediaQuery.paddingOf(context).top;
-    final altoEncabezado = topInset + 210;
 
     return ListenableBuilder(
       listenable: Ubicacion.instancia,
       builder: (context, _) => SingleChildScrollView(
-        child: Stack(
+        child: Column(
           children: [
-            _Encabezado(alto: altoEncabezado, ahora: datos.ahora),
-            Padding(
-              padding: EdgeInsets.fromLTRB(16, altoEncabezado - 52, 16, 24),
-              child: _Contenido(datos: datos, onVerMapa: onVerMapa),
+            _Encabezado(ahora: datos.ahora),
+            // La tarjeta sube y se superpone al encabezado.
+            Transform.translate(
+              offset: const Offset(0, -_superposicion),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: kAnchoMaximo),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
+                    child: _Contenido(datos: datos, onVerMapa: onVerMapa),
+                  ),
+                ),
+              ),
             ),
           ],
         ),
@@ -40,10 +48,12 @@ class HoyScreen extends StatelessWidget {
   }
 }
 
-class _Encabezado extends StatelessWidget {
-  const _Encabezado({required this.alto, required this.ahora});
+/// Cuánto se mete la tarjeta principal dentro del encabezado.
+const double _superposicion = 48;
 
-  final double alto;
+class _Encabezado extends StatelessWidget {
+  const _Encabezado({required this.ahora});
+
   final DateTime ahora;
 
   void _abrirAdmin(BuildContext context) {
@@ -58,67 +68,81 @@ class _Encabezado extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: alto,
       width: double.infinity,
       decoration: const BoxDecoration(
-        color: AppColors.verde,
-        borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [AppColors.verdeAgua, AppColors.fondo],
+        ),
       ),
+      // Sin alto fijo: se adapta si el celular usa letra grande.
       padding: EdgeInsets.fromLTRB(
         20,
         MediaQuery.paddingOf(context).top + 18,
         20,
-        0,
+        _superposicion + 20,
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Mantener presionado abre el login de administrador (oculto).
-          GestureDetector(
-            onLongPress: () => _abrirAdmin(context),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: kAnchoMaximo - 40),
+          child: SizedBox(
+            width: double.infinity,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  width: 38,
-                  height: 38,
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.16),
-                    borderRadius: BorderRadius.circular(11),
+                // Mantener presionado abre el login de administrador (oculto).
+                GestureDetector(
+                  onLongPress: () => _abrirAdmin(context),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 38,
+                        height: 38,
+                        decoration: BoxDecoration(
+                          color: AppColors.verde,
+                          borderRadius: BorderRadius.circular(11),
+                        ),
+                        alignment: Alignment.center,
+                        child: const CruzFarmacia(tamano: 20),
+                      ),
+                      const SizedBox(width: 10),
+                      const Flexible(
+                        child: Text(
+                          'Turnos Claypole',
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: AppColors.petroleo,
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                  alignment: Alignment.center,
-                  child: const CruzFarmacia(tamano: 20),
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(height: 22),
+                Text(
+                  fechaLarga(ahora),
+                  style: const TextStyle(
+                    color: AppColors.secundario,
+                    fontSize: 15,
+                  ),
+                ),
+                const SizedBox(height: 4),
                 const Text(
-                  'Turnos Claypole',
+                  'Farmacia de turno hoy',
                   style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
+                    color: AppColors.petroleo,
+                    fontSize: 26,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 22),
-          Text(
-            fechaLarga(ahora),
-            style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.85),
-              fontSize: 15,
-            ),
-          ),
-          const SizedBox(height: 4),
-          const Text(
-            'Farmacia de turno hoy',
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 26,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -178,6 +202,26 @@ class _Contenido extends StatelessWidget {
             horaCambio: datos.horaCambio,
             onVerMapa: onVerMapa,
           ),
+        const SizedBox(height: 14),
+        const CuentaRegresiva(),
+        const SizedBox(height: 14),
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton.icon(
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.whatsapp,
+              minimumSize: const Size.fromHeight(52),
+            ),
+            onPressed: () => compartirTurno(
+              context,
+              fecha: datos.fechaVigente,
+              horaCambio: datos.horaCambio,
+              farmacias: [?farmacia],
+            ),
+            icon: const IconoWhatsapp(),
+            label: const Text('COMPARTIR TURNO'),
+          ),
+        ),
         if (datos.sinConexion) ...[
           const SizedBox(height: 12),
           const FranjaSinConexion(),
@@ -185,7 +229,11 @@ class _Contenido extends StatelessWidget {
         const SizedBox(height: 26),
         const Text(
           'Próximos turnos',
-          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+          style: TextStyle(
+            color: AppColors.petroleo,
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+          ),
         ),
         const SizedBox(height: 10),
         if (proximos.isEmpty)
@@ -226,9 +274,11 @@ class _TarjetaTurno extends StatelessWidget {
 
     return Material(
       color: Colors.white,
-      elevation: 3,
-      shadowColor: Colors.black26,
-      borderRadius: BorderRadius.circular(20),
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: const BorderSide(color: AppColors.borde),
+      ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: farmacia.tieneUbicacion ? onVerMapa : null,
@@ -370,13 +420,15 @@ class CajaFecha extends StatelessWidget {
   Widget build(BuildContext context) {
     final fg = resaltada ? Colors.white : AppColors.verde;
     return Container(
-      width: 52,
-      height: 56,
+      // Tamaño mínimo, no fijo: crece si el celular usa letra grande.
+      constraints: const BoxConstraints(minWidth: 52, minHeight: 56),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
       decoration: BoxDecoration(
         color: resaltada ? AppColors.verde : AppColors.verdeClaro,
         borderRadius: BorderRadius.circular(14),
       ),
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Text(

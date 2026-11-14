@@ -44,23 +44,25 @@ turnos/{yyyy-MM-dd}       // el ID del documento es la fecha en que EMPIEZA el t
   aviso: string           // opcional, ej. "Cambio de turno: hoy atiende Farmacia X"
 
 config/general
-  horaCambio: "08:30"     // hora en que cambia el turno
+  horaCambio: "08:00"     // hora en que cambia el turno (hora de Argentina)
 ```
 
 Los turnos se cargan **mes a mes** (vienen así del calendario oficial).
 
 ## Regla clave: qué turno es "hoy"
 
-El turno dura 24 h y cambia a la `horaCambio` (por defecto 08:30), **no a medianoche**. Si ahora es antes de las 08:30, la farmacia de turno es la del documento del **día anterior**. Esta lógica tiene que estar en un solo lugar y tener tests unitarios (casos: 07:59, 08:30, 23:59, cambio de mes y de año).
+El turno dura 24 h y cambia a la `horaCambio` (por defecto 08:00, hora de Argentina UTC-3), **no a medianoche**. Si ahora es antes de las 08:00, la farmacia de turno es la del documento del **día anterior**. Esta lógica tiene que estar en un solo lugar y tener tests unitarios (casos: 07:59, 08:00, 23:59, cambio de mes y de año).
 
 ## Pantallas públicas (barra inferior: Hoy · Mapa · Calendario)
 
-Estilo: fondo gris verdoso claro `#F4F7F5`, verde farmacia `#0F6B42` como color principal, texto `#14211B`, secundario `#4F5F57`, tarjetas blancas con bordes redondeados (16–20 px), tipografía Inter o la del sistema. Botones de al menos 48 px de alto. Nada de emojis.
+Estilo (paleta verde claro, en `lib/theme.dart`): fondo verde menta `#F1F8F5`, verde agua `#DCF1E9` para chips y elementos secundarios, verde `#1A6E59` para botones, verde petróleo `#0F4C45` para títulos, texto `#17312C`, secundario `#546A63`, bordes sutiles `#D5E8E1`, tarjetas blancas con bordes redondeados (16–20 px), tipografía Inter o la del sistema. Botones de al menos 48 px de alto. Nada de emojis.
 
 1. **Hoy (inicio)**
    - Encabezado verde con cruz de farmacia, "Turnos Claypole", la fecha larga ("Jueves 12 de noviembre") y el título "Farmacia de turno hoy".
-   - Tarjeta principal superpuesta al encabezado: foto del frente (**solo si `destacada` y hay `fotoUrl`**), chip "Abierta ahora · 24 horas", nombre, dirección, "De turno hasta mañana 8:30 h · a X km" (la distancia solo si hay ubicación), botones "Cómo llegar" (primario) y "Llamar".
+   - Tarjeta principal superpuesta al encabezado: foto del frente (**solo si `destacada` y hay `fotoUrl`**), chip "Abierta ahora · 24 horas", nombre, dirección, "De turno hasta mañana 8:00 h · a X km" (la distancia solo si hay ubicación), botones "Cómo llegar" (primario) y "Llamar".
    - Si el turno tiene `aviso`, mostrarlo en un banner llamativo arriba de la tarjeta.
+   - Reloj "EL TURNO TERMINA EN" (horas, minutos, segundos) que se actualiza cada segundo, con la fecha y hora de finalización. Al llegar a cero pasa solo al turno siguiente.
+   - Botón "COMPARTIR TURNO" que abre WhatsApp con el turno (desde/hasta, farmacia, dirección, teléfono y enlace de descarga). No comparte farmacias de ejemplo.
    - Lista "Próximos turnos" con los 2–3 días siguientes (día corto, número, farmacia, dirección).
    - Mantener presionado el título "Turnos Claypole" abre el **login de administrador** (acceso oculto).
 2. **Mapa / Detalle**
@@ -68,7 +70,7 @@ Estilo: fondo gris verdoso claro `#F4F7F5`, verde farmacia `#0F6B42` como color 
    - Hoja inferior: foto del frente (si es destacada), chips "Abierta ahora" y "Destacada", nombre, distancia, filas con dirección, horario del turno y teléfono, chips de servicios (si es destacada), botones "Ir ahora" (abre navegación en Google Maps), "Llamar" y "WhatsApp" (este último solo si es destacada).
 3. **Calendario**
    - Título "Calendario", mes y año, flechas para mes anterior y siguiente.
-   - Tira de días seleccionables y lista de turnos del mes (día, farmacia, dirección, "8:30 a 8:30 h"); el turno vigente marcado con "HOY".
+   - Tira de días seleccionables y lista de turnos del mes (día, farmacia, dirección, "8:00 a 8:00 h"); el turno vigente marcado con "HOY".
    - Tocar un turno abre su detalle.
 
 Estados vacíos y de error en todas las pantallas: sin conexión, sin turno cargado para hoy ("Todavía no está cargado el turno de hoy"), farmacia sin coordenadas (ocultar el mapa y dejar "Cómo llegar" buscando por dirección).

@@ -126,7 +126,6 @@ class Repo {
     for (final f in ejemplos) {
       batch.set(_farmacias.doc(f.id), f.toMap());
     }
-    batch.set(_config, {'horaCambio': '08:30'}, SetOptions(merge: true));
 
     // Turnos rotativos desde el mes actual hasta fin del mes siguiente.
     final hoy = DateTime.now();
