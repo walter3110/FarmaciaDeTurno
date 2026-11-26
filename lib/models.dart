@@ -13,6 +13,10 @@ class Farmacia {
   final String? fotoUrl;
   final List<String> servicios;
 
+  /// Horario de atención por día ("lun" .. "dom"), ver lib/horario.dart.
+  /// Vacío = horario sin cargar.
+  final Map<String, String> horario;
+
   const Farmacia({
     required this.id,
     required this.nombre,
@@ -24,6 +28,7 @@ class Farmacia {
     this.destacada = false,
     this.fotoUrl,
     this.servicios = const [],
+    this.horario = const {},
   });
 
   bool get tieneUbicacion => lat != null && lng != null;
@@ -44,6 +49,10 @@ class Farmacia {
       destacada: (d['destacada'] ?? false) as bool,
       fotoUrl: d['fotoUrl'] as String?,
       servicios: List<String>.from(d['servicios'] ?? const []),
+      horario: {
+        for (final e in ((d['horario'] as Map?) ?? const {}).entries)
+          '${e.key}': '${e.value ?? ''}',
+      },
     );
   }
 
@@ -57,6 +66,7 @@ class Farmacia {
     'destacada': destacada,
     'fotoUrl': fotoUrl,
     'servicios': servicios,
+    'horario': horario,
   };
 }
 

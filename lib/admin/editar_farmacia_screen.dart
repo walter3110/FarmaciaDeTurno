@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../horario.dart';
 import '../models.dart';
 import '../repo.dart';
 import '../theme.dart';
@@ -34,6 +35,10 @@ class _EditarFarmaciaScreenState extends State<EditarFarmaciaScreen> {
     text: widget.farmacia?.lng?.toString(),
   );
   final _nuevoServicio = TextEditingController();
+  late final _horario = [
+    for (final d in diasHorario)
+      TextEditingController(text: widget.farmacia?.horario[d] ?? ''),
+  ];
   late bool _destacada = widget.farmacia?.destacada ?? false;
   late final List<String> _servicios = [...?widget.farmacia?.servicios];
   late final String? _fotoUrl = widget.farmacia?.fotoUrl;
@@ -59,10 +64,29 @@ class _EditarFarmaciaScreenState extends State<EditarFarmaciaScreen> {
       _lat,
       _lng,
       _nuevoServicio,
+      ..._horario,
     ]) {
       c.dispose();
     }
     super.dispose();
+  }
+
+  /// Todos vacíos = horario sin cargar ({}). Si hay alguno, se guardan los 7
+  /// días (vacío = cerrado ese día).
+  Map<String, String> _horarioParaGuardar() {
+    if (_horario.every((c) => c.text.trim().isEmpty)) return const {};
+    return {
+      for (var i = 0; i < 7; i++) diasHorario[i]: _horario[i].text.trim(),
+    };
+  }
+
+  /// Copia el horario del lunes a martes, miércoles, jueves y viernes.
+  void _copiarLunesASemana() {
+    setState(() {
+      for (var i = 1; i <= 4; i++) {
+        _horario[i].text = _horario[0].text;
+      }
+    });
   }
 
   /// Si pegan "-34.80, -58.33" en latitud, lo reparte en los dos campos.
@@ -154,6 +178,7 @@ class _EditarFarmaciaScreenState extends State<EditarFarmaciaScreen> {
           destacada: _destacada,
           fotoUrl: url,
           servicios: _servicios,
+          horario: _horarioParaGuardar(),
         ),
       );
       if (!mounted) return;
@@ -356,6 +381,41 @@ class _EditarFarmaciaScreenState extends State<EditarFarmaciaScreen> {
                 'En Google Maps, mantené presionado el lugar y copiá las '
                 'coordenadas. Podés pegarlas juntas en "Latitud".',
                 style: TextStyle(color: AppColors.secundario, fontSize: 13),
+              ),
+            ),
+            const SizedBox(height: 18),
+            const Text(
+              'Horario de atención',
+              style: TextStyle(fontWeight: FontWeight.w700),
+            ),
+            const Padding(
+              padding: EdgeInsets.only(top: 4, bottom: 10),
+              child: Text(
+                'Ej.: 08:30-20:30, o cortado 08:30-13:00, 16:30-20:30. '
+                'Vacío = cerrado ese día. Si dejás todo vacío, la app muestra '
+                '"Horario sin cargar".',
+                style: TextStyle(color: AppColors.secundario, fontSize: 13),
+              ),
+            ),
+            for (var i = 0; i < 7; i++)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: TextFormField(
+                  controller: _horario[i],
+                  keyboardType: TextInputType.text,
+                  decoration: InputDecoration(
+                    labelText: nombresDiasHorario[i],
+                    hintText: i == 6 ? 'Cerrado' : '08:30-20:30',
+                  ),
+                  validator: (v) => validarTextoHorario(v ?? ''),
+                ),
+              ),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: _copiarLunesASemana,
+                icon: const Icon(Icons.content_copy, size: 18),
+                label: const Text('Copiar el lunes de martes a viernes'),
               ),
             ),
             const SizedBox(height: 18),

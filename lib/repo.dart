@@ -107,6 +107,7 @@ class Repo {
         lng: -58.3350,
         destacada: true,
         servicios: ['Vacunación', 'Obras sociales', 'Perfumería'],
+        horario: _horarioEjemplo,
       ),
       const Farmacia(
         id: 'ejemplo-2',
@@ -115,6 +116,7 @@ class Repo {
         telefono: '1100000002',
         lat: -34.8030,
         lng: -58.3300,
+        horario: _horarioEjemplo,
       ),
       const Farmacia(
         id: 'ejemplo-3',
@@ -146,3 +148,14 @@ class Repo {
     await batch.commit();
   }
 }
+
+/// Horario ficticio para las farmacias de ejemplo (la 3 queda sin horario).
+const _horarioEjemplo = {
+  'lun': '08:30-13:00, 16:30-20:30',
+  'mar': '08:30-13:00, 16:30-20:30',
+  'mie': '08:30-13:00, 16:30-20:30',
+  'jue': '08:30-13:00, 16:30-20:30',
+  'vie': '08:30-13:00, 16:30-20:30',
+  'sab': '09:00-13:00',
+  'dom': '',
+};

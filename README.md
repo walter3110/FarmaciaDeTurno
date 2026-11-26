@@ -204,6 +204,11 @@ Panel > **+ Agregar**:
   muestran la foto, el sello, los servicios y el WhatsApp.
 - **Foto del frente**: "Sacar foto" o "Galería". Se achica sola a 1280 px.
 - **Servicios**: escribí uno (ej. "Vacunación") y tocá **+**.
+- **Horario de atención**: un renglón por día, por ejemplo `08:30-20:30`, o
+  cortado `08:30-13:00, 16:30-20:30`. Vacío = cerrado ese día. Cargá el lunes
+  y tocá **Copiar el lunes de martes a viernes**. Con el horario cargado, la
+  pantalla **Farmacias cerca mío** muestra si cada farmacia está abierta o
+  cerrada. Si lo dejás todo vacío, aparece como "Horario sin cargar".
 - **Guardar cambios.**
 
 ### Turnos

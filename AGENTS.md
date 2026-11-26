@@ -38,6 +38,8 @@ farmacias/{id}
   destacada: bool         // plan pago
   fotoUrl: string | null  // URL de Firebase Storage
   servicios: string[]     // ej. "Vacunación", "Obras sociales", "Perfumería"
+  horario: map            // opcional. { lun: "08:30-13:00, 16:30-20:30", ..., dom: "" }
+                          // "" = cerrado ese día; sin el campo = horario sin cargar
 
 turnos/{yyyy-MM-dd}       // el ID del documento es la fecha en que EMPIEZA el turno
   farmaciaId: string
@@ -63,12 +65,18 @@ Estilo (paleta verde claro, en `lib/theme.dart`): fondo verde menta `#F1F8F5`, v
    - Si el turno tiene `aviso`, mostrarlo en un banner llamativo arriba de la tarjeta.
    - Reloj "EL TURNO TERMINA EN" (horas, minutos, segundos) que se actualiza cada segundo, con la fecha y hora de finalización. Al llegar a cero pasa solo al turno siguiente.
    - Botón "COMPARTIR TURNO" que abre WhatsApp con el turno (desde/hasta, farmacia, dirección, teléfono, recomendación de llamar antes y enlace de descarga). No comparte farmacias de ejemplo.
+   - Botón "Farmacias cerca mío" (ver abajo).
    - Lista "Próximos turnos" con los 2–3 días siguientes (día corto, número, farmacia, dirección).
    - Mantener presionado el título "Turnos Claypole" abre el **login de administrador** (acceso oculto).
 2. **Mapa / Detalle**
    - Mapa a pantalla completa con el pin de la farmacia de turno (cruz blanca sobre pin verde, etiqueta "De turno") y el punto azul del usuario si dio permiso.
    - Hoja inferior: foto del frente (si es destacada), chips "De turno ahora" y "Destacada", nombre, distancia, filas con dirección, horario del turno y teléfono, chips de servicios (si es destacada), botones "Ir ahora" (abre navegación en Google Maps), "Llamar" y "WhatsApp" (este último solo si es destacada), y el mismo aviso de llamar antes.
-3. **Calendario**
+3. **Farmacias cerca mío** (desde el botón en Hoy; para usar a cualquier hora)
+   - Todas las farmacias ordenadas por distancia al usuario: primero las abiertas, después el resto. Las que no tienen coordenadas van al final.
+   - Estado según el `horario`: "Abierta · cierra 20:30", "Cerrada · abre mañana 08:30", "Horario sin cargar". La de turno figura siempre "DE TURNO · 24 horas".
+   - Interruptor "Solo abiertas ahora" (encendido por defecto) y aviso de que los horarios son orientativos (llamar antes).
+   - Sin ubicación: explicar por qué (GPS apagado, permiso negado o bloqueado) con un botón para resolverlo.
+4. **Calendario**
    - Título "Calendario", mes y año, flechas para mes anterior y siguiente.
    - Tira de días seleccionables y lista de turnos del mes (día, farmacia, dirección, "8:00 a 8:00 h"); el turno vigente marcado con "HOY".
    - Tocar un turno abre su detalle.
@@ -80,7 +88,7 @@ Estados vacíos y de error en todas las pantallas: sin conexión, sin turno carg
 Tono oscuro (`#1E2A25` en encabezados) para diferenciarlo de la app pública. Requiere login con Firebase Auth (email y contraseña). Un solo usuario admin, creado a mano desde la consola de Firebase.
 
 1. **Panel:** tarjeta "De turno hoy" con botón "Cambiar turno"; lista de farmacias con miniatura y una etiqueta "Destacada" o "Básico"; botón "+ Agregar"; botón para cerrar sesión.
-2. **Editar farmacia:** foto del frente con "Sacar foto" y "Galería" (comprimir a ~1280 px de ancho antes de subir a `farmacias/{id}/frente.jpg` en Storage); interruptor "Plan destacado"; campos nombre, dirección, teléfono, WhatsApp, latitud y longitud (con ayuda: "En Google Maps, mantené presionado el lugar y copiá las coordenadas"), servicios como chips editables; "Guardar cambios".
+2. **Editar farmacia:** foto del frente con "Sacar foto" y "Galería" (comprimir a ~1280 px de ancho antes de subir a `farmacias/{id}/frente.jpg` en Storage); interruptor "Plan destacado"; campos nombre, dirección, teléfono, WhatsApp, latitud y longitud (con ayuda: "En Google Maps, mantené presionado el lugar y copiá las coordenadas"), servicios como chips editables; horario de atención por día (vacío = cerrado; todo vacío = sin cargar) con "Copiar el lunes de martes a viernes"; "Guardar cambios".
 3. **Cambiar turno:** elegir día (por defecto el turno vigente), ver quién estaba, elegir la farmacia que lo reemplaza de una lista, aviso opcional prellenado ("Cambio de turno: hoy atiende Farmacia X"), "Confirmar cambio" y mensaje de éxito "Turno actualizado en la app".
 4. **Cargar mes:** pantalla para asignar una farmacia a cada día de un mes de una sola vez (los turnos llegan mes a mes).
 

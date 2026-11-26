@@ -10,6 +10,7 @@ import '../theme.dart';
 import '../turno_logic.dart';
 import '../ubicacion.dart';
 import '../widgets.dart';
+import 'cercanas_screen.dart';
 import 'cuenta_regresiva.dart';
 import 'detalle_screen.dart';
 
@@ -220,6 +221,20 @@ class _Contenido extends StatelessWidget {
             ),
             icon: const IconoWhatsapp(),
             label: const Text('COMPARTIR TURNO'),
+          ),
+        ),
+        const SizedBox(height: 10),
+        SizedBox(
+          width: double.infinity,
+          child: OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size.fromHeight(52),
+            ),
+            onPressed: () => Navigator.of(
+              context,
+            ).push(MaterialPageRoute(builder: (_) => const CercanasScreen())),
+            icon: const Icon(Icons.near_me_outlined),
+            label: const Text('Farmacias cerca mío'),
           ),
         ),
         if (datos.sinConexion) ...[
