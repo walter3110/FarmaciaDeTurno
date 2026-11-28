@@ -2,8 +2,9 @@ rules_version = '2';
 
 // Reglas de Firestore de Turnos Claypole.
 //
-// IMPORTANTE: reemplazá PEGAR_UID_DEL_ADMIN por el UID del usuario admin
-// (Firebase Console > Authentication > Users > columna "User UID").
+// El UID de abajo es el del usuario admin (Firebase Console > Authentication >
+// Users > columna "User UID"). Si cambiás de admin, cambialo acá y en
+// storage.rules, y volvé a publicar las reglas.
 // También funciona si el usuario tiene el custom claim admin == true.
 service cloud.firestore {
   match /databases/{database}/documents {

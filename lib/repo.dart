@@ -86,8 +86,9 @@ class Repo {
       if (farmaciaId == null) {
         batch.delete(ref);
       } else {
-        // merge: conserva el aviso si ya había uno
-        batch.set(ref, {'farmaciaId': farmaciaId}, SetOptions(merge: true));
+        // Cambió la farmacia del día: el aviso viejo (si había) ya no
+        // corresponde, así que se borra.
+        batch.set(ref, {'farmaciaId': farmaciaId, 'aviso': ''});
       }
     });
     await batch.commit();

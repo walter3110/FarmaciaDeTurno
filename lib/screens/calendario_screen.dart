@@ -23,10 +23,15 @@ class _CalendarioScreenState extends State<CalendarioScreen> {
   late Stream<QuerySnapshot<Map<String, dynamic>>> _stream;
   final _claves = <String, GlobalKey>{};
 
+  bool _iniciado = false;
+
   @override
-  void initState() {
-    super.initState();
-    final hoy = fechaTurnoVigente(DateTime.now());
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_iniciado) return;
+    _iniciado = true;
+    // Arranca en el turno vigente según la hora de cambio configurada.
+    final hoy = DatosScope.of(context).fechaVigente;
     _mes = DateTime(hoy.year, hoy.month);
     _seleccionado = hoy;
     _crearStream();
@@ -160,32 +165,38 @@ class _CalendarioScreenState extends State<CalendarioScreen> {
                         : 'Los turnos se cargan mes a mes.',
                   );
                 }
-                return ListView(
+                // SingleChildScrollView + Column (no ListView): así todas las
+                // filas existen y tocar un día de la tira puede llevar hasta
+                // su turno aunque esté fuera de la pantalla. Son ~31 filas.
+                return SingleChildScrollView(
                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-                  children: [
-                    if (snap.data!.metadata.isFromCache) ...[
-                      const FranjaSinConexion(),
-                      const SizedBox(height: 10),
-                    ],
-                    for (final t in turnos)
-                      Padding(
-                        key: _claves.putIfAbsent(t.id, GlobalKey.new),
-                        padding: const EdgeInsets.only(bottom: 10),
-                        child: _FilaTurno(
-                          turno: t,
-                          farmacia: datos.farmacias[t.farmaciaId],
-                          esHoy: esTurnoVigente(
-                            t.fecha,
-                            datos.ahora,
-                            datos.horaCambio,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (snap.data!.metadata.isFromCache) ...[
+                        const FranjaSinConexion(),
+                        const SizedBox(height: 10),
+                      ],
+                      for (final t in turnos)
+                        Padding(
+                          key: _claves.putIfAbsent(t.id, GlobalKey.new),
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: _FilaTurno(
+                            turno: t,
+                            farmacia: datos.farmacias[t.farmaciaId],
+                            esHoy: esTurnoVigente(
+                              t.fecha,
+                              datos.ahora,
+                              datos.horaCambio,
+                            ),
+                            seleccionado:
+                                _seleccionado != null &&
+                                mismoDia(t.fecha, _seleccionado!),
+                            horaCambio: datos.horaCambio,
                           ),
-                          seleccionado:
-                              _seleccionado != null &&
-                              mismoDia(t.fecha, _seleccionado!),
-                          horaCambio: datos.horaCambio,
                         ),
-                      ),
-                  ],
+                    ],
+                  ),
                 );
               },
             ),
