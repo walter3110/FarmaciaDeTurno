@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'datos.dart';
+import 'models.dart';
 import 'theme.dart';
 
 /// Cruz de farmacia dibujada (sin emojis ni imágenes).
@@ -273,29 +275,45 @@ class BannerAviso extends StatelessWidget {
 }
 
 /// Franja que avisa que no hay conexión.
+/// "Sin conexión · datos guardados el 02/12/2026 14:35".
+String textoSinConexion(DateTime? guardado) => guardado == null
+    ? 'Sin conexión · mostrando datos guardados'
+    : 'Sin conexión · datos guardados el ${fechaHoraNumerica(guardado)}';
+
+/// Franja discreta que avisa que no hay conexión y de cuándo son los datos.
 class FranjaSinConexion extends StatelessWidget {
   const FranjaSinConexion({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: BoxDecoration(
-        color: const Color(0xFFECEFED),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: const Row(
-        children: [
-          Icon(Icons.wifi_off, size: 18, color: AppColors.secundario),
-          SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              'Sin conexión. Mostramos los últimos datos guardados.',
-              style: TextStyle(color: AppColors.secundario, fontSize: 13),
+    final guardado = context
+        .dependOnInheritedWidgetOfExactType<DatosScope>()
+        ?.notifier
+        ?.ultimaSincronizacion;
+    return Semantics(
+      liveRegion: true,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        decoration: BoxDecoration(
+          color: const Color(0xFFECEFED),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Row(
+          children: [
+            const Icon(Icons.wifi_off, size: 18, color: AppColors.secundario),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                textoSinConexion(guardado),
+                style: const TextStyle(
+                  color: AppColors.secundario,
+                  fontSize: 13,
+                ),
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

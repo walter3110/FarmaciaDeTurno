@@ -21,10 +21,18 @@ void avisar(BuildContext context, String texto, {bool error = false}) {
 }
 
 /// Traduce errores comunes de Firebase a algo entendible.
+/// Mensaje para una cuenta sin permisos de escritura (por ejemplo, la cuenta
+/// de revisión de Google Play).
+const kSoloLectura =
+    'Cuenta de solo lectura: no tiene permisos para modificar datos';
+
 String mensajeDeError(Object e) {
   final t = e.toString();
-  if (t.contains('permission-denied')) {
-    return 'Sin permiso. Revisá que tu usuario sea el admin en las reglas.';
+  // Firestore: permission-denied. Storage: unauthorized.
+  if (t.contains('permission-denied') ||
+      t.contains('PERMISSION_DENIED') ||
+      t.contains('unauthorized')) {
+    return kSoloLectura;
   }
   if (t.contains('unavailable') || t.contains('network')) {
     return 'Sin conexión. Probá de nuevo.';

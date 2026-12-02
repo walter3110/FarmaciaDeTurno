@@ -119,6 +119,14 @@ Los emojis van solo en el texto compartido, nunca en las pantallas.
 
 Estados vacíos y de error en todas las pantallas: sin conexión, sin turno cargado para hoy ("Todavía no está cargado el turno de hoy"), farmacia sin coordenadas (ocultar el mapa y dejar "Cómo llegar" buscando por dirección).
 
+## Sin internet
+
+- Al iniciar: `FirebaseFirestore.instance.settings = const Settings(persistenceEnabled: true, cacheSizeBytes: Settings.CACHE_SIZE_UNLIMITED)` (en `main.dart`, antes de cualquier uso de Firestore).
+- `DatosApp` escucha **el mes actual y el siguiente completos** (más el día anterior) de la localidad elegida y todas las farmacias, así quedan en la caché.
+- Fecha y hora de la última sincronización con el servidor (`isFromCache == false`) guardada en `shared_preferences`.
+- Datos de la caché: banner discreto arriba "Sin conexión · datos guardados el {fecha} {hora}". Llamar y Compartir siguen funcionando; el detalle no muestra el mapa (los tiles no cargan) sino la dirección.
+- Primera apertura sin internet y sin caché: "Necesitás internet la primera vez para descargar los turnos" con botón Reintentar.
+
 ## Panel de administrador
 
 Tono oscuro (`#1E2A25` en encabezados) para diferenciarlo de la app pública. Requiere login con Firebase Auth (email y contraseña). Un solo usuario admin, creado a mano desde la consola de Firebase.
@@ -132,6 +140,7 @@ Tono oscuro (`#1E2A25` en encabezados) para diferenciarlo de la app pública. Re
 ## Seguridad
 
 - Reglas de Firestore: lectura pública de `localidades/**`, `farmacias` y `config` (y de la colección vieja `turnos`, solo lectura, hasta que se borre); escritura solo para el admin; el ID de cada turno tiene que ser una fecha `yyyy-MM-dd` (verificar por UID o por custom claim `admin == true`).
+- Cuenta de revisión para Google Play: un usuario de Auth que no es admin. Puede ver el panel, pero si intenta guardar se muestra "Cuenta de solo lectura: no tiene permisos para modificar datos" (no un error técnico).
 - Reglas de Storage: lectura pública de `farmacias/**`; escritura solo admin, solo imágenes, máximo 2 MB.
 - Incluir `firestore.rules` y `storage.rules` en el repo.
 - No subir al repo claves ni el archivo de firma (`.jks`, `key.properties`). Agregarlos al `.gitignore`.

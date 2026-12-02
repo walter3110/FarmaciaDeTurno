@@ -18,6 +18,73 @@ empieza. Los comandos se escriben en **PowerShell** (botón Inicio, escribí
 
 ---
 
+## Pasar a la versión 1.0 (hacelo en este orden)
+
+Si ya tenías la app de prueba ("Turnos Claypole") andando con Firebase, estos
+son los pasos para pasar a la versión 1.0. **No se pierde ningún dato**: la
+migración copia, no borra.
+
+**1. Bajar el código nuevo** (en la carpeta del proyecto):
+
+```bash
+git pull
+```
+
+```bash
+flutter pub get
+```
+
+**2. Registrar el ID nuevo en Firebase** (detalle en el paso
+[4.1](#41-si-ya-la-tenías-configurada-con-el-id-viejo)). Contestá **no** a
+"reusar los valores de firebase.json", elegí `turnos-claypole` y solo
+**android**:
+
+```bash
+flutterfire configure
+```
+
+**3. Publicar las reglas nuevas** (permiten leer las localidades):
+
+```bash
+firebase deploy --only firestore:rules,storage --project turnos-claypole
+```
+
+Si todavía no activaste Storage (las fotos, plan Blaze), ese comando da error
+en la parte de Storage. En ese caso publicá solo las de Firestore:
+
+```bash
+firebase deploy --only firestore:rules --project turnos-claypole
+```
+
+**4. Abrir la app** con el celular conectado por USB:
+
+```bash
+flutter run
+```
+
+Hasta que hagas la migración, la pantalla Hoy dice "Todavía no hay
+localidades cargadas". Es normal.
+
+**5. Entrar al admin:** mantené presionado el título **"Farmacias de Turno"**
+y entrá con tu usuario de administrador.
+
+**6. Migrar:** arriba del panel aparece un recuadro amarillo, "Hay datos de la
+versión anterior". Tocá **Migrar datos a localidades** > **Migrar**. Al
+terminar te dice cuántos turnos copió.
+
+**7. Verificar:** volvé a la app y revisá que en **Hoy** y en **Calendario**
+(diciembre de 2026) aparezcan las farmacias correctas de cada día.
+
+**8. Recién cuando todo esté bien**, borrá la colección vieja a mano: Firebase
+Console > Firestore Database > `turnos` > tres puntitos > **Eliminar
+colección**. Ojo: borrá `turnos` (la de arriba de todo), **no** la que está
+adentro de `localidades/claypole`.
+
+**9.** Desinstalá del celular la app vieja "Turnos Claypole": con el ID nuevo
+es otra app distinta.
+
+---
+
 ## Índice
 
 1. [Instalar lo necesario](#1-instalar-lo-necesario)
@@ -30,6 +97,8 @@ empieza. Los comandos se escriben en **PowerShell** (botón Inicio, escribí
 8. [Generar el .aab firmado para Google Play](#8-generar-el-aab-firmado-para-google-play)
 9. [Cómo está organizado el código](#9-cómo-está-organizado-el-código)
 10. [Problemas comunes](#10-problemas-comunes)
+11. [Sin internet](#11-sin-internet)
+12. [Cuenta de revisión para Google Play](#12-cuenta-de-revisión-para-google-play)
 
 ---
 
@@ -349,19 +418,24 @@ es el que se sube en Google Play Console (https://play.google.com/console).
 
 ```
 lib/
-  main.dart               arranque, Firebase y barra inferior (Hoy · Mapa · Calendario)
-  models.dart             Farmacia, Turno y fechas en español
+  main.dart               arranque, Firebase y caché sin internet
+  models.dart             Farmacia, Localidad, Turno (farmaciaIds) y fechas en español
+  preferencias.dart       lo que se guarda en el celular (localidad, última sincronización)
+  compartir.dart          texto para compartir y enlaces de Google Maps / WhatsApp
+  horario.dart, cercania.dart  horario de atención y orden por distancia
   turno_logic.dart        ÚNICO lugar que decide qué turno es "hoy" (cambio 08:00, hora de Argentina)
   datos.dart              datos en tiempo real compartidos por las pantallas
-  repo.dart               lecturas y escrituras en Firestore/Storage, datos de ejemplo
+  repo.dart               Firestore/Storage, migración a localidades, datos de ejemplo
   ubicacion.dart          ubicación del usuario (opcional) y distancias
-  acciones.dart           llamar, WhatsApp, abrir Google Maps
+  acciones.dart           llamar, compartir, WhatsApp, abrir Google Maps
   theme.dart, widgets.dart colores y piezas visuales reutilizables
-  screens/                Hoy, Mapa/Detalle, Calendario
-  admin/                  login, panel, editar farmacia, cambiar turno, cargar mes
+  screens/                Hoy, Mapa/Detalle, Calendario, Cerca mío, ¿Dónde estás?
+  admin/                  login, panel, localidades, editar farmacia, cambiar turno, cargar mes
 test/turno_logic_test.dart pruebas de la regla del turno (07:59, 08:00, 23:59, mes y año)
 test/cuenta_regresiva_y_compartir_test.dart  reloj, hora de Argentina y mensaje de WhatsApp
 test/pantalla_hoy_test.dart  pantalla Hoy: el reloj avanza y cambia de turno solo
+test/localidades_test.dart   farmaciaIds (y el campo viejo), migración, localidades
+test/sin_conexion_test.dart  sin internet, primera apertura, cuenta de solo lectura
 firestore.rules, storage.rules, firebase.json
 ```
 
@@ -389,9 +463,51 @@ mucho, conviene pasar a un proveedor de mapas con plan propio.
 | Problema | Qué hacer |
 |---|---|
 | "Falta configurar Firebase" | Corré `flutterfire configure` (paso 4). |
-| En el panel, al guardar: "Sin permiso" | El UID en `firestore.rules` / `storage.rules` no coincide con el del admin, o no publicaste las reglas (paso 5). |
-| "Todavía no está cargado el turno de hoy" | Falta el documento `turnos/AAAA-MM-DD` de hoy (o de ayer si son antes de las 8:00). Cargalo desde "Cargar mes". |
+| En el panel, al guardar: "Cuenta de solo lectura" | Entraste con un usuario que no es el admin (por ejemplo, el de revisión), o el UID en `firestore.rules` / `storage.rules` no coincide con el del admin, o no publicaste las reglas (paso 5). |
+| "Todavía no hay localidades cargadas" | Falta migrar (ver "Pasar a la versión 1.0") o no hay ninguna localidad **activa** (panel > menú > Localidades). |
+| "Todavía no está cargado el turno de hoy" | Falta el documento `localidades/{localidad}/turnos/AAAA-MM-DD` de hoy (o de ayer si son antes de las 8:00). Cargalo desde "Cargar mes". |
+| No aparece una farmacia | Revisá que tenga **localidad** (en el panel figura en "Farmacias sin localidad"). |
 | No aparece la distancia | El usuario no dio permiso de ubicación o tiene el GPS apagado. La app funciona igual. |
 | El mapa queda gris | Sin internet, o la farmacia no tiene coordenadas. |
 | `flutter devices` no muestra el celular | Revisá "Depuración por USB", aceptá el cartel en el teléfono, probá otro cable. |
 | Error de Gradle al compilar | Corré `flutter clean` y después `flutter pub get`, y volvé a intentar. |
+
+## 11. Sin internet
+
+La app guarda en el celular lo que descarga (caché de Firestore sin límite):
+
+- Al abrirla y al cambiar de localidad descarga **el mes actual y el
+  siguiente completos** de la localidad elegida y **todas las farmacias**.
+  Así funcionan sin internet aunque nunca se haya abierto el Calendario.
+- Cuando no hay conexión, arriba aparece **"Sin conexión · datos guardados el
+  02/12/2026 21:30"** con la fecha y hora de la última vez que bajó datos del
+  servidor.
+- **Llamar** y **Compartir** siguen funcionando. El mapa no se muestra (sus
+  imágenes vienen de internet): en su lugar aparece la dirección.
+- La primera vez hace falta internet: si se abre sin conexión y sin nada
+  guardado, la app dice "Necesitás internet la primera vez para descargar los
+  turnos", con un botón **Reintentar**.
+
+## 12. Cuenta de revisión para Google Play
+
+Google revisa la app antes de publicarla y pide una cuenta para entrar a las
+partes con login (el panel). Hay que darle una cuenta que **pueda mirar pero
+no cambiar nada**:
+
+1. Firebase Console > **Authentication** > **Users** > **Agregar usuario**.
+2. Email: por ejemplo `revisor@tudominio.com` (puede ser un mail inventado:
+   Firebase no lo verifica). Contraseña: una nueva, que no uses en otro lado.
+3. **No** pongas su UID en `firestore.rules` ni en `storage.rules`. Así entra
+   al panel y ve todo, pero las reglas no lo dejan guardar. Si intenta
+   guardar, la app muestra "Cuenta de solo lectura: no tiene permisos para
+   modificar datos".
+4. En Google Play Console > tu app > **Contenido de la app** > **Acceso a la
+   app**, elegí "Toda la funcionalidad o parte de ella está restringida" y
+   cargá ese email y contraseña, con esta instrucción:
+
+   > El panel de administración está oculto. En la pantalla de inicio,
+   > mantené presionado el título "Farmacias de Turno" durante un segundo
+   > para abrir el inicio de sesión. Esta cuenta es de solo lectura.
+
+Cuando termine la revisión podés dejarla (no puede modificar nada) o
+deshabilitarla desde Authentication.

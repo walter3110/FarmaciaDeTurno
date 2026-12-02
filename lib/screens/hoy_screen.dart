@@ -217,6 +217,11 @@ class _Contenido extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        // Sin internet: aviso discreto arriba de todo.
+        if (datos.sinConexion) ...[
+          const FranjaSinConexion(),
+          const SizedBox(height: 12),
+        ],
         if (turno != null && turno.aviso.trim().isNotEmpty) ...[
           BannerAviso(texto: turno.aviso.trim()),
           const SizedBox(height: 12),
@@ -258,10 +263,6 @@ class _Contenido extends StatelessWidget {
             label: const Text('Farmacias cerca mío'),
           ),
         ),
-        if (datos.sinConexion) ...[
-          const SizedBox(height: 12),
-          const FranjaSinConexion(),
-        ],
         const SizedBox(height: 26),
         const Text(
           'Próximos turnos',

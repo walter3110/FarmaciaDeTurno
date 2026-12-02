@@ -182,6 +182,12 @@ DateTime fechaDesdeId(String id) {
   return DateTime(p[0], p[1], p[2]);
 }
 
+/// "02/12/2026 14:35"
+String fechaHoraNumerica(DateTime f) {
+  String dos(int n) => n.toString().padLeft(2, '0');
+  return '${dos(f.day)}/${dos(f.month)}/${f.year} ${dos(f.hour)}:${dos(f.minute)}';
+}
+
 /// Para hablar de días de la semana de forma abreviada en minúscula: "jue".
 String diaCortoMinuscula(DateTime f) => diaCorto(f).toLowerCase();
 
