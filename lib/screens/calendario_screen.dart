@@ -8,7 +8,7 @@ import '../theme.dart';
 import '../turno_logic.dart';
 import '../widgets.dart';
 import 'detalle_screen.dart';
-import 'hoy_screen.dart' show CajaFecha;
+import 'hoy_screen.dart' show CajaFecha, ListaNombresFarmacias;
 
 class CalendarioScreen extends StatefulWidget {
   const CalendarioScreen({super.key});
@@ -20,7 +20,8 @@ class CalendarioScreen extends StatefulWidget {
 class _CalendarioScreenState extends State<CalendarioScreen> {
   late DateTime _mes; // primer día del mes mostrado
   DateTime? _seleccionado;
-  late Stream<QuerySnapshot<Map<String, dynamic>>> _stream;
+  Stream<QuerySnapshot<Map<String, dynamic>>>? _stream;
+  String? _localidadDelStream;
   final _claves = <String, GlobalKey>{};
 
   @override
@@ -29,14 +30,29 @@ class _CalendarioScreenState extends State<CalendarioScreen> {
     final hoy = soloFecha(fechaTurnoVigente(ahoraArgentina()));
     _mes = DateTime(hoy.year, hoy.month);
     _seleccionado = hoy;
-    _crearStream();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Si cambió la localidad elegida, se vuelven a pedir los turnos.
+    final loc = DatosScope.of(context).localidadId;
+    if (loc != _localidadDelStream) {
+      _localidadDelStream = loc;
+      _claves.clear();
+      _crearStream();
+    }
   }
 
   void _crearStream() {
-    _stream = Repo.instancia.turnosEntre(
-      DateTime(_mes.year, _mes.month, 1),
-      DateTime(_mes.year, _mes.month + 1, 0),
-    );
+    final loc = _localidadDelStream;
+    _stream = loc == null
+        ? null
+        : Repo.instancia.turnosEntre(
+            loc,
+            DateTime(_mes.year, _mes.month, 1),
+            DateTime(_mes.year, _mes.month + 1, 0),
+          );
   }
 
   void _cambiarMes(int delta) {
@@ -126,6 +142,12 @@ class _CalendarioScreenState extends State<CalendarioScreen> {
                 child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
                   stream: _stream,
                   builder: (context, snap) {
+                    if (_stream == null) {
+                      return const EstadoMensaje(
+                        icono: Icons.location_city_outlined,
+                        titulo: 'Todavía no elegiste una localidad',
+                      );
+                    }
                     if (snap.hasError) {
                       return EstadoMensaje(
                         icono: Icons.wifi_off,
@@ -163,7 +185,7 @@ class _CalendarioScreenState extends State<CalendarioScreen> {
                             padding: const EdgeInsets.only(bottom: 10),
                             child: _FilaTurno(
                               turno: t,
-                              farmacia: datos.farmacias[t.farmaciaId],
+                              farmacias: datos.farmaciasDe(t),
                               esHoy: esTurnoVigente(
                                 t.fecha,
                                 datos.ahora,
@@ -191,14 +213,14 @@ class _CalendarioScreenState extends State<CalendarioScreen> {
 class _FilaTurno extends StatelessWidget {
   const _FilaTurno({
     required this.turno,
-    required this.farmacia,
+    required this.farmacias,
     required this.esHoy,
     required this.seleccionado,
     required this.horaCambio,
   });
 
   final Turno turno;
-  final Farmacia? farmacia;
+  final List<Farmacia> farmacias;
   final bool esHoy;
   final bool seleccionado;
   final HoraCambio horaCambio;
@@ -215,12 +237,12 @@ class _FilaTurno extends StatelessWidget {
       ),
       child: Tarjeta(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        onTap: farmacia == null
+        onTap: farmacias.isEmpty
             ? null
             : () => Navigator.of(context).push(
                 MaterialPageRoute(
                   builder: (_) =>
-                      DetalleScreen(farmacia: farmacia!, turno: turno),
+                      DetalleScreen(farmacias: farmacias, turno: turno),
                 ),
               ),
         child: Row(
@@ -231,32 +253,15 @@ class _FilaTurno extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    children: [
-                      Flexible(
-                        child: Text(
-                          farmacia?.nombre ?? 'Farmacia no encontrada',
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w700,
-                            fontSize: 15.5,
-                          ),
-                        ),
-                      ),
-                      if (esHoy) ...[
-                        const SizedBox(width: 8),
-                        const ChipEstado(
-                          texto: 'HOY',
-                          fondo: AppColors.verde,
-                          color: Colors.white,
-                        ),
-                      ],
-                    ],
-                  ),
-                  if (farmacia != null)
-                    Text(
-                      farmacia!.direccion,
-                      style: const TextStyle(color: AppColors.secundario),
+                  if (esHoy) ...[
+                    const ChipEstado(
+                      texto: 'HOY',
+                      fondo: AppColors.verde,
+                      color: Colors.white,
                     ),
+                    const SizedBox(height: 6),
+                  ],
+                  ListaNombresFarmacias(farmacias: farmacias),
                   Text(
                     '${horaCambio.texto} a ${horaCambio.texto} h',
                     style: const TextStyle(

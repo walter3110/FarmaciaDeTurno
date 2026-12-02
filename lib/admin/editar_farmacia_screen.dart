@@ -7,7 +7,9 @@ import '../horario.dart';
 import '../models.dart';
 import '../repo.dart';
 import '../theme.dart';
+import '../datos.dart';
 import 'admin_theme.dart';
+import 'localidad_admin.dart';
 
 class EditarFarmaciaScreen extends StatefulWidget {
   const EditarFarmaciaScreen({super.key, this.farmacia});
@@ -40,12 +42,25 @@ class _EditarFarmaciaScreenState extends State<EditarFarmaciaScreen> {
       TextEditingController(text: widget.farmacia?.horario[d] ?? ''),
   ];
   late bool _destacada = widget.farmacia?.destacada ?? false;
+  String? _localidadId;
   late final List<String> _servicios = [...?widget.farmacia?.servicios];
   late final String? _fotoUrl = widget.farmacia?.fotoUrl;
   Uint8List? _fotoNueva;
   bool _guardando = false;
 
   bool get _esNueva => widget.farmacia == null;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_localidadId != null) return;
+    // La de la farmacia si es válida; si no, la elegida en el panel.
+    final datos = DatosScope.of(context);
+    final propia = widget.farmacia?.localidadId;
+    _localidadId = datos.localidades.any((l) => l.id == propia)
+        ? propia
+        : LocalidadAdmin.instancia.actual(datos)?.id;
+  }
 
   @override
   void initState() {
@@ -169,6 +184,7 @@ class _EditarFarmaciaScreenState extends State<EditarFarmaciaScreen> {
       await Repo.instancia.guardarFarmacia(
         Farmacia(
           id: _id,
+          localidadId: _localidadId!,
           nombre: _nombre.text.trim(),
           direccion: _direccion.text.trim(),
           telefono: _telefono.text.trim(),
@@ -322,6 +338,18 @@ class _EditarFarmaciaScreenState extends State<EditarFarmaciaScreen> {
               decoration: const InputDecoration(labelText: 'Nombre'),
               validator: (v) =>
                   (v ?? '').trim().isEmpty ? 'Poné el nombre' : null,
+            ),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<String>(
+              initialValue: _localidadId,
+              isExpanded: true,
+              decoration: const InputDecoration(labelText: 'Localidad'),
+              items: [
+                for (final l in DatosScope.of(context).localidades)
+                  DropdownMenuItem(value: l.id, child: Text(l.nombre)),
+              ],
+              onChanged: (v) => setState(() => _localidadId = v),
+              validator: (v) => v == null ? 'Elegí la localidad' : null,
             ),
             const SizedBox(height: 12),
             TextFormField(

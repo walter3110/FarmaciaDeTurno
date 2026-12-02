@@ -209,21 +209,38 @@ En la pantalla **Hoy**, **mantené presionado** el título "Farmacias de Turno"
 (arriba a la izquierda). Se abre el login. Entrá con el email y la contraseña
 del paso 5.
 
+### Localidades
+
+La app sirve para varias localidades de Almirante Brown. Arriba del panel hay
+un **selector de localidad**: todo lo que ves y editás (farmacias, cambiar
+turno, cargar mes) es de esa localidad.
+
+Para sumar una localidad: menú de tres puntos > **Localidades** > **Agregar**.
+Poné el nombre (por ejemplo "Burzaco"), el orden en que aparece en la lista y
+si está **activa**. Dejala inactiva mientras cargás sus farmacias y turnos;
+cuando esté lista, activala y ya aparece en la app.
+
+Con una sola localidad activa, la app la elige sola. Con dos o más, la primera
+vez pregunta "¿Dónde estás?", y después se cambia tocando el nombre de la
+localidad en la pantalla Hoy.
+
 ### Datos de ejemplo (para probar)
 
-En el panel, menú de tres puntos > **Cargar datos de ejemplo**. Crea
-"Farmacia Ejemplo 1", "2" y "3" (direcciones inventadas) y turnos rotativos
-para este mes y el siguiente. La 1 es destacada, la 3 no tiene coordenadas
-(para ver cómo se comporta la app sin mapa).
+En el panel, menú de tres puntos > **Cargar datos de ejemplo**. Crea la
+"Localidad de ejemplo" (**inactiva**: el público no la ve) con "Farmacia
+Ejemplo 1", "2" y "3" (direcciones inventadas) y turnos rotativos para este
+mes y el siguiente. Los domingos hay dos farmacias de turno, para probar ese
+caso. **No toca** las localidades ni los turnos reales.
 
-Cuando termines de probar, borrá las farmacias de ejemplo (entrá a cada una >
-ícono de tacho arriba a la derecha) y cargá el mes real.
+Para verla en la app, activala un rato desde **Localidades** y elegila en la
+pantalla Hoy. Después volvé a desactivarla.
 
 ### Farmacias reales
 
 Panel > **+ Agregar**:
 
-- **Nombre, dirección, teléfono.**
+- **Nombre, localidad, dirección, teléfono.** La localidad es obligatoria:
+  sin ella la farmacia no aparece en la app.
 - **WhatsApp** (solo se muestra con plan destacado): con código de país y
   sin espacios, por ejemplo `5491123456789`.
 - **Latitud y longitud**: en Google Maps, mantené presionado sobre la
@@ -244,10 +261,11 @@ Panel > **+ Agregar**:
 
 ### Turnos
 
-- **Cargar mes**: elegí el mes con las flechas y asigná una farmacia a cada
-  día según el calendario oficial. Al final, **Guardar mes**.
+- **Cargar mes**: elegí el mes con las flechas, tocá cada día y marcá la
+  farmacia (o las farmacias, si ese día hay más de una) según el calendario
+  oficial. Al final, **Guardar mes**.
 - **Cambiar turno** (para cambios de último momento): elegí el día (por
-  defecto, el vigente), la farmacia que reemplaza y, si querés, editá el aviso
+  defecto, el vigente), marcá una o más farmacias y, si querés, editá el aviso
   que se muestra arriba ("Cambio de turno: hoy atiende Farmacia X"). Tocá
   **Confirmar cambio**. Los celulares lo ven al instante.
 
@@ -266,10 +284,13 @@ Firestore > colección `config` > documento `general` > campo `horaCambio`
 ### Cómo se guarda todo en Firestore
 
 ```
-farmacias/{id}        nombre, direccion, telefono, whatsapp, lat, lng,
-                      destacada, fotoUrl, servicios[]
-turnos/{yyyy-MM-dd}   farmaciaId, aviso     (el ID es el día en que EMPIEZA)
-config/general        horaCambio: "08:00"
+localidades/{id}                       nombre, orden, activa
+localidades/{id}/turnos/{yyyy-MM-dd}   farmaciaIds[], aviso  (ID = día en que EMPIEZA)
+farmacias/{id}                         localidadId, nombre, direccion, telefono,
+                                       whatsapp, lat, lng, destacada, fotoUrl,
+                                       servicios[], horario
+config/general                         horaCambio: "08:00"   (para todas)
+turnos/{yyyy-MM-dd}                    VIEJA: solo para la migración
 ```
 
 ## 8. Generar el .aab firmado para Google Play

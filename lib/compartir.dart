@@ -88,6 +88,24 @@ String mensajeTurno({
   return b.toString();
 }
 
+/// Destino para Google Maps: coordenadas si las hay; si no, la dirección
+/// con la localidad: "Calle 123, Claypole, Almirante Brown, Buenos Aires".
+String destinoDe(Farmacia f, String? localidad) => f.tieneUbicacion
+    ? '${f.lat},${f.lng}'
+    : [
+        f.direccion,
+        if (localidad != null && localidad.isNotEmpty) localidad,
+        'Almirante Brown',
+        'Buenos Aires',
+      ].join(', ');
+
+/// https://www.google.com/maps/dir/?api=1&destination=...
+Uri enlaceComoLlegar(Farmacia f, String? localidad) => Uri.https(
+  'www.google.com',
+  '/maps/dir/',
+  {'api': '1', 'destination': destinoDe(f, localidad)},
+);
+
 /// Enlace de WhatsApp para compartir [texto], con espacios, saltos de línea,
 /// acentos y símbolos codificados.
 Uri enlaceWhatsapp(String texto) =>

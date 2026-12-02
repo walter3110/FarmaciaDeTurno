@@ -13,7 +13,7 @@ import '../widgets.dart';
 /// Debe coincidir con el applicationId de Android (política de tiles de OSM).
 const kUserAgentPackage = 'com.wrctech.farmaciasdeturno';
 
-/// Pestaña "Mapa": detalle de la farmacia de turno de hoy.
+/// Pestaña "Mapa": detalle de las farmacias de turno de hoy.
 class MapaHoyScreen extends StatelessWidget {
   const MapaHoyScreen({super.key});
 
@@ -32,8 +32,8 @@ class MapaHoyScreen extends StatelessWidget {
       );
     }
     final turno = datos.turnoHoy;
-    final farmacia = datos.farmaciaHoy;
-    if (turno == null || farmacia == null) {
+    final farmacias = datos.farmaciasHoy;
+    if (turno == null || farmacias.isEmpty) {
       return const SafeArea(
         child: EstadoMensaje(
           icono: Icons.event_busy,
@@ -42,8 +42,8 @@ class MapaHoyScreen extends StatelessWidget {
       );
     }
     return DetalleFarmacia(
-      key: ValueKey('${farmacia.id}-${turno.id}'),
-      farmacia: farmacia,
+      key: ValueKey('${turno.id}-${turno.farmaciaIds.join(',')}'),
+      farmacias: farmacias,
       turno: turno,
     );
   }
@@ -51,34 +51,44 @@ class MapaHoyScreen extends StatelessWidget {
 
 /// Pantalla de detalle con botón "volver" (desde Calendario o Próximos).
 class DetalleScreen extends StatelessWidget {
-  const DetalleScreen({super.key, required this.farmacia, required this.turno});
+  const DetalleScreen({
+    super.key,
+    required this.farmacias,
+    required this.turno,
+  });
 
-  final Farmacia farmacia;
+  final List<Farmacia> farmacias;
   final Turno turno;
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: DetalleFarmacia(farmacia: farmacia, turno: turno, conVolver: true),
+      body: DetalleFarmacia(
+        farmacias: farmacias,
+        turno: turno,
+        conVolver: true,
+      ),
     );
   }
 }
 
-/// Mapa a pantalla completa + hoja inferior con los datos de la farmacia.
+/// Mapa a pantalla completa (con un pin por farmacia) + hoja inferior con
+/// los datos de cada farmacia de turno de ese día.
 class DetalleFarmacia extends StatelessWidget {
   const DetalleFarmacia({
     super.key,
-    required this.farmacia,
+    required this.farmacias,
     required this.turno,
     this.conVolver = false,
   });
 
-  final Farmacia farmacia;
+  final List<Farmacia> farmacias;
   final Turno turno;
   final bool conVolver;
 
   @override
   Widget build(BuildContext context) {
+    final datos = DatosScope.of(context);
     final botonVolver = conVolver
         ? Positioned(
             top: MediaQuery.paddingOf(context).top + 8,
@@ -96,8 +106,26 @@ class DetalleFarmacia extends StatelessWidget {
           )
         : null;
 
-    if (!farmacia.tieneUbicacion) {
-      // Sin coordenadas: ocultamos el mapa.
+    final contenido = [
+      if (turno.aviso.trim().isNotEmpty) ...[
+        BannerAviso(texto: turno.aviso.trim()),
+        const SizedBox(height: 14),
+      ],
+      for (final f in farmacias) ...[
+        if (f != farmacias.first)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 18),
+            child: Divider(height: 1),
+          ),
+        _ContenidoHoja(farmacia: f, turno: turno),
+      ],
+    ];
+
+    // Sin coordenadas, o sin internet (los mapas no cargan): sin mapa,
+    // solo los datos con la dirección.
+    final conMapa =
+        !datos.sinConexion && farmacias.any((f) => f.tieneUbicacion);
+    if (!conMapa) {
       return Container(
         color: AppColors.fondo,
         child: Stack(
@@ -110,8 +138,15 @@ class DetalleFarmacia extends StatelessWidget {
                 24,
               ),
               children: [
+                if (datos.sinConexion) ...[
+                  const FranjaSinConexion(),
+                  const SizedBox(height: 12),
+                ],
                 Tarjeta(
-                  child: _ContenidoHoja(farmacia: farmacia, turno: turno),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: contenido,
+                  ),
                 ),
               ],
             ),
@@ -123,7 +158,7 @@ class DetalleFarmacia extends StatelessWidget {
 
     return Stack(
       children: [
-        Positioned.fill(child: _Mapa(farmacia: farmacia)),
+        Positioned.fill(child: _Mapa(farmacias: farmacias)),
         ?botonVolver,
         DraggableScrollableSheet(
           initialChildSize: 0.46,
@@ -150,7 +185,7 @@ class DetalleFarmacia extends StatelessWidget {
                     ),
                   ),
                 ),
-                _ContenidoHoja(farmacia: farmacia, turno: turno),
+                ...contenido,
               ],
             ),
           ),
@@ -161,21 +196,32 @@ class DetalleFarmacia extends StatelessWidget {
 }
 
 class _Mapa extends StatelessWidget {
-  const _Mapa({required this.farmacia});
+  const _Mapa({required this.farmacias});
 
-  final Farmacia farmacia;
+  final List<Farmacia> farmacias;
 
   @override
   Widget build(BuildContext context) {
-    final punto = LatLng(farmacia.lat!, farmacia.lng!);
+    final puntos = [
+      for (final f in farmacias)
+        if (f.tieneUbicacion) LatLng(f.lat!, f.lng!),
+    ];
     return ListenableBuilder(
       listenable: Ubicacion.instancia,
       builder: (context, _) {
         final pos = Ubicacion.instancia.posicion;
         return FlutterMap(
           options: MapOptions(
-            initialCenter: punto,
+            initialCenter: puntos.first,
             initialZoom: 15.5,
+            // Con varias farmacias, encuadra todos los pines.
+            initialCameraFit: puntos.length > 1
+                ? CameraFit.coordinates(
+                    coordinates: puntos,
+                    padding: const EdgeInsets.fromLTRB(60, 120, 60, 380),
+                    maxZoom: 16,
+                  )
+                : null,
             interactionOptions: const InteractionOptions(
               flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
             ),
@@ -203,13 +249,14 @@ class _Mapa extends StatelessWidget {
                       ),
                     ),
                   ),
-                Marker(
-                  point: punto,
-                  width: 96,
-                  height: 92,
-                  alignment: Alignment.topCenter,
-                  child: const _PinDeTurno(),
-                ),
+                for (final p in puntos)
+                  Marker(
+                    point: p,
+                    width: 96,
+                    height: 92,
+                    alignment: Alignment.topCenter,
+                    child: const _PinDeTurno(),
+                  ),
               ],
             ),
             const SimpleAttributionWidget(
@@ -304,10 +351,6 @@ class _ContenidoHoja extends StatelessWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (turno.aviso.trim().isNotEmpty) ...[
-              BannerAviso(texto: turno.aviso.trim()),
-              const SizedBox(height: 14),
-            ],
             if (farmacia.muestraFoto) ...[
               FotoFrente(url: farmacia.fotoUrl!, alto: 160),
               const SizedBox(height: 14),

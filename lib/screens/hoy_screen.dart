@@ -13,6 +13,7 @@ import '../widgets.dart';
 import 'cercanas_screen.dart';
 import 'cuenta_regresiva.dart';
 import 'detalle_screen.dart';
+import 'localidad_screen.dart';
 
 class HoyScreen extends StatelessWidget {
   const HoyScreen({super.key, required this.onVerMapa});
@@ -28,7 +29,12 @@ class HoyScreen extends StatelessWidget {
       builder: (context, _) => SingleChildScrollView(
         child: Column(
           children: [
-            _Encabezado(ahora: datos.ahora),
+            _Encabezado(
+              ahora: datos.ahora,
+              localidad: datos.localidad?.nombre,
+              varias: datos.farmaciasHoy.length > 1,
+              puedeCambiar: datos.localidadesActivas.length > 1,
+            ),
             // La tarjeta sube y se superpone al encabezado.
             Transform.translate(
               offset: const Offset(0, -_superposicion),
@@ -53,9 +59,17 @@ class HoyScreen extends StatelessWidget {
 const double _superposicion = 48;
 
 class _Encabezado extends StatelessWidget {
-  const _Encabezado({required this.ahora});
+  const _Encabezado({
+    required this.ahora,
+    required this.localidad,
+    required this.varias,
+    required this.puedeCambiar,
+  });
 
   final DateTime ahora;
+  final String? localidad;
+  final bool varias;
+  final bool puedeCambiar;
 
   void _abrirAdmin(BuildContext context) {
     final logueado = FirebaseAuth.instance.currentUser != null;
@@ -123,7 +137,12 @@ class _Encabezado extends StatelessWidget {
                     ],
                   ),
                 ),
-                const SizedBox(height: 22),
+                const SizedBox(height: 10),
+                _SelectorLocalidad(
+                  nombre: localidad,
+                  puedeCambiar: puedeCambiar,
+                ),
+                const SizedBox(height: 16),
                 Text(
                   fechaLarga(ahora),
                   style: const TextStyle(
@@ -132,9 +151,9 @@ class _Encabezado extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 4),
-                const Text(
-                  'Farmacia de turno hoy',
-                  style: TextStyle(
+                Text(
+                  varias ? 'Farmacias de turno hoy' : 'Farmacia de turno hoy',
+                  style: const TextStyle(
                     color: AppColors.petroleo,
                     fontSize: 26,
                     fontWeight: FontWeight.w800,
@@ -174,8 +193,25 @@ class _Contenido extends StatelessWidget {
       );
     }
 
+    if (datos.sinLocalidades) {
+      return const Tarjeta(
+        child: EstadoMensaje(
+          icono: Icons.location_city_outlined,
+          titulo: 'Todavía no hay localidades cargadas',
+          texto: 'Volvé a mirar en un rato.',
+        ),
+      );
+    }
+
     final turno = datos.turnoHoy;
-    final farmacia = datos.farmaciaHoy;
+    // Con varias farmacias de turno, primero la más cercana.
+    final farmacias = [...datos.farmaciasHoy];
+    final ub = Ubicacion.instancia;
+    farmacias.sort((a, b) {
+      final da = ub.distanciaA(a), db = ub.distanciaA(b);
+      if (da == null || db == null) return 0;
+      return da.compareTo(db);
+    });
     final proximos = datos.proximos(3);
 
     return Column(
@@ -185,7 +221,7 @@ class _Contenido extends StatelessWidget {
           BannerAviso(texto: turno.aviso.trim()),
           const SizedBox(height: 12),
         ],
-        if (turno == null || farmacia == null)
+        if (turno == null || farmacias.isEmpty)
           Tarjeta(
             child: EstadoMensaje(
               icono: Icons.event_busy,
@@ -196,13 +232,16 @@ class _Contenido extends StatelessWidget {
             ),
           )
         else
-          _TarjetaTurno(
-            farmacia: farmacia,
-            turno: turno,
-            ahora: datos.ahora,
-            horaCambio: datos.horaCambio,
-            onVerMapa: onVerMapa,
-          ),
+          for (final f in farmacias) ...[
+            if (f != farmacias.first) const SizedBox(height: 12),
+            _TarjetaTurno(
+              farmacia: f,
+              turno: turno,
+              ahora: datos.ahora,
+              horaCambio: datos.horaCambio,
+              onVerMapa: onVerMapa,
+            ),
+          ],
         const SizedBox(height: 14),
         const CuentaRegresiva(),
         const SizedBox(height: 14),
@@ -217,7 +256,7 @@ class _Contenido extends StatelessWidget {
               context,
               fecha: datos.fechaVigente,
               horaCambio: datos.horaCambio,
-              farmacias: [?farmacia],
+              farmacias: farmacias,
             ),
             icon: const IconoWhatsapp(),
             label: const Text('COMPARTIR TURNO'),
@@ -258,7 +297,7 @@ class _Contenido extends StatelessWidget {
           )
         else
           for (final t in proximos) ...[
-            _FilaProximo(turno: t, farmacia: datos.farmacias[t.farmaciaId]),
+            _FilaProximo(turno: t, farmacias: datos.farmaciasDe(t)),
             const SizedBox(height: 10),
           ],
       ],
@@ -379,48 +418,125 @@ class _TarjetaTurno extends StatelessWidget {
 }
 
 class _FilaProximo extends StatelessWidget {
-  const _FilaProximo({required this.turno, required this.farmacia});
+  const _FilaProximo({required this.turno, required this.farmacias});
 
   final Turno turno;
-  final Farmacia? farmacia;
+  final List<Farmacia> farmacias;
 
   @override
   Widget build(BuildContext context) {
     return Tarjeta(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      onTap: farmacia == null
+      onTap: farmacias.isEmpty
           ? null
           : () => Navigator.of(context).push(
               MaterialPageRoute(
                 builder: (_) =>
-                    DetalleScreen(farmacia: farmacia!, turno: turno),
+                    DetalleScreen(farmacias: farmacias, turno: turno),
               ),
             ),
       child: Row(
         children: [
           CajaFecha(fecha: turno.fecha),
           const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          Expanded(child: ListaNombresFarmacias(farmacias: farmacias)),
+          const Icon(Icons.chevron_right, color: AppColors.secundario),
+        ],
+      ),
+    );
+  }
+}
+
+/// Nombre y dirección de cada farmacia de un día (una debajo de la otra).
+class ListaNombresFarmacias extends StatelessWidget {
+  const ListaNombresFarmacias({super.key, required this.farmacias});
+
+  final List<Farmacia> farmacias;
+
+  @override
+  Widget build(BuildContext context) {
+    if (farmacias.isEmpty) {
+      return const Text(
+        'Farmacia no encontrada',
+        style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15.5),
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final f in farmacias) ...[
+          if (f != farmacias.first) const SizedBox(height: 6),
+          Text(
+            f.nombre,
+            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15.5),
+          ),
+          Text(
+            f.direccion,
+            style: const TextStyle(color: AppColors.secundario),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// "Claypole ▾": toque para cambiar de localidad.
+class _SelectorLocalidad extends StatelessWidget {
+  const _SelectorLocalidad({required this.nombre, required this.puedeCambiar});
+
+  final String? nombre;
+  final bool puedeCambiar;
+
+  @override
+  Widget build(BuildContext context) {
+    if (nombre == null && !puedeCambiar) return const SizedBox.shrink();
+    return Material(
+      color: Colors.white.withValues(alpha: 0.7),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(999),
+        side: const BorderSide(color: AppColors.borde),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(999),
+        onTap: puedeCambiar
+            ? () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => const ElegirLocalidadScreen(cambiando: true),
+                ),
+              )
+            : null,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 40),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  farmacia?.nombre ?? 'Farmacia no encontrada',
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 15.5,
+                const Icon(
+                  Icons.location_on_outlined,
+                  size: 18,
+                  color: AppColors.verde,
+                ),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text(
+                    nombre ?? 'Elegí tu localidad',
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: AppColors.petroleo,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 15,
+                    ),
                   ),
                 ),
-                if (farmacia != null)
-                  Text(
-                    farmacia!.direccion,
-                    style: const TextStyle(color: AppColors.secundario),
-                  ),
+                if (puedeCambiar) ...[
+                  const SizedBox(width: 2),
+                  const Icon(Icons.arrow_drop_down, color: AppColors.petroleo),
+                ],
               ],
             ),
           ),
-          const Icon(Icons.chevron_right, color: AppColors.secundario),
-        ],
+        ),
       ),
     );
   }

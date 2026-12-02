@@ -61,8 +61,8 @@ Future<DatosApp> abrir(WidgetTester tester, DateTime ahora) async {
       for (final f in [cerca, media, lejosDeTurno, sinHorario]) f.id: f,
     },
     turnos: [
-      Turno(fecha: DateTime(2026, 11, 15), farmaciaId: 'turno'),
-      Turno(fecha: DateTime(2026, 11, 16), farmaciaId: 'turno'),
+      Turno(fecha: DateTime(2026, 11, 15), farmaciaIds: ['turno']),
+      Turno(fecha: DateTime(2026, 11, 16), farmaciaIds: ['turno']),
     ],
   );
   addTearDown(datos.dispose);

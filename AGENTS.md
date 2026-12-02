@@ -6,7 +6,7 @@ Instrucciones para el agente de código. Leé todo antes de empezar.
 
 ## Qué es
 
-App Android gratuita (Flutter) para que los vecinos de **Claypole (Almirante Brown, Buenos Aires)** vean qué farmacia está de turno hoy, dónde queda y cómo llegar. El negocio es un **plan destacado** pago para las farmacias (foto del frente, sello "Destacada", servicios y botón de WhatsApp). Incluye un **panel de administrador** dentro de la misma app para que el dueño cargue fotos y cambie turnos desde el celular.
+App Android gratuita (Flutter) para que los vecinos de **Almirante Brown (Buenos Aires)** vean qué farmacia está de turno hoy en su localidad (Claypole, Burzaco, Adrogué, Longchamps, Rafael Calzada, etc.), dónde queda y cómo llegar. El negocio es un **plan destacado** pago para las farmacias (foto del frente, sello "Destacada", servicios y botón de WhatsApp). Incluye un **panel de administrador** dentro de la misma app para que el dueño cargue fotos y cambie turnos desde el celular.
 
 - Idioma de toda la interfaz: español rioplatense.
 - Desarrollador en **Windows**, con Android Studio y un celular Android por USB.
@@ -30,7 +30,18 @@ App Android gratuita (Flutter) para que los vecinos de **Claypole (Almirante Bro
 ## Modelo de datos (Firestore)
 
 ```
+localidades/{localidadId}          // ej. "claypole", "burzaco"
+  nombre: string                   // "Claypole"
+  orden: number                    // para ordenar la lista
+  activa: bool                     // solo las activas se muestran al público
+
+localidades/{localidadId}/turnos/{yyyy-MM-dd}   // ID = fecha en que EMPIEZA el turno
+  farmaciaIds: string[]            // una o más farmacias de turno ese día
+  aviso: string                    // opcional, ej. "Cambio de turno: hoy atiende Farmacia X"
+  // Al leer, aceptar también el campo viejo farmaciaId (string) como lista de uno.
+
 farmacias/{id}
+  localidadId: string     // obligatorio en el panel
   nombre: string
   direccion: string
   telefono: string
@@ -43,13 +54,18 @@ farmacias/{id}
   horario: map            // opcional. { lun: "08:30-13:00, 16:30-20:30", ..., dom: "" }
                           // "" = cerrado ese día; sin el campo = horario sin cargar
 
-turnos/{yyyy-MM-dd}       // el ID del documento es la fecha en que EMPIEZA el turno
-  farmaciaId: string
-  aviso: string           // opcional, ej. "Cambio de turno: hoy atiende Farmacia X"
-
 config/general
-  horaCambio: "08:00"     // hora en que cambia el turno (hora de Argentina)
+  horaCambio: "08:00"     // global: hora en que cambia el turno (hora de Argentina)
+
+turnos/{yyyy-MM-dd}       // VIEJA (antes de las localidades): solo lectura, la usa la migración
+  farmaciaId: string
+  aviso: string
 ```
+
+- La consulta de turnos por rango de `documentId` (fecha) sigue igual, pero dentro de la subcolección de la localidad.
+- **Migración** (panel > "Migrar datos a localidades", visible solo si existe la colección vieja `turnos` y no existe `localidades/claypole`): crea `localidades/claypole`, pone `localidadId: "claypole"` a las farmacias sin localidad y copia cada `turnos/{fecha}` a `localidades/claypole/turnos/{fecha}` con `farmaciaIds: [farmaciaId]`. **No borra** la colección vieja: el admin la borra a mano después de verificar.
+- "Cargar datos de ejemplo" escribe en `localidades/ejemplo` (inactiva), nunca en una localidad real.
+- La localidad elegida por el público se guarda en el celular (`shared_preferences`).
 
 Los turnos se cargan **mes a mes** (vienen así del calendario oficial).
 
@@ -63,15 +79,18 @@ Estilo (paleta verde claro, en `lib/theme.dart`): fondo verde menta `#F1F8F5`, v
 
 1. **Hoy (inicio)**
    - Encabezado verde con cruz de farmacia, "Farmacias de Turno", la fecha larga ("Jueves 12 de noviembre") y el título "Farmacia de turno hoy".
-   - Tarjeta principal superpuesta al encabezado: foto del frente (**solo si `destacada` y hay `fotoUrl`**), chip "De turno · 24 horas", nombre, dirección, "De turno hasta mañana 8:00 h · a X km" (la distancia solo si hay ubicación), botones "Cómo llegar" (primario) y "Llamar", y debajo el aviso "Te recomendamos llamar antes para confirmar que esté abierta." (no se promete que esté abierta: los datos son orientativos).
+   - Debajo del título, la localidad elegida ("Claypole ▾"): un toque abre la lista para cambiarla.
+   - Primera apertura: si hay más de una localidad activa, pantalla "¿Dónde estás?" con la lista; si hay una sola, se elige sola.
+   - Tarjeta principal (una por farmacia si hay varias ese día, ordenadas por distancia si hay ubicación) superpuesta al encabezado: foto del frente (**solo si `destacada` y hay `fotoUrl`**), chip "De turno · 24 horas", nombre, dirección, "De turno hasta mañana 8:00 h · a X km" (la distancia solo si hay ubicación), botones "Cómo llegar" (primario) y "Llamar", y debajo el aviso "Te recomendamos llamar antes para confirmar que esté abierta." (no se promete que esté abierta: los datos son orientativos).
    - Si el turno tiene `aviso`, mostrarlo en un banner llamativo arriba de la tarjeta.
    - Reloj "EL TURNO TERMINA EN" (horas, minutos, segundos) que se actualiza cada segundo, con la fecha y hora de finalización. Al llegar a cero pasa solo al turno siguiente.
    - Botón "COMPARTIR TURNO" que abre WhatsApp con el turno (desde/hasta, farmacia, dirección, teléfono, recomendación de llamar antes y enlace de descarga). No comparte farmacias de ejemplo.
    - Botón "Farmacias cerca mío" (ver abajo).
-   - Lista "Próximos turnos" con los 2–3 días siguientes (día corto, número, farmacia, dirección).
+   - Lista "Próximos turnos" con los 2–3 días siguientes (día corto, número, farmacias, direcciones).
+   - "Cómo llegar" sin coordenadas busca `'${direccion}, ${localidad.nombre}, Almirante Brown, Buenos Aires'`.
    - Mantener presionado el título "Farmacias de Turno" abre el **login de administrador** (acceso oculto).
 2. **Mapa / Detalle**
-   - Mapa a pantalla completa con el pin de la farmacia de turno (cruz blanca sobre pin verde, etiqueta "De turno") y el punto azul del usuario si dio permiso.
+   - Mapa a pantalla completa con un pin por cada farmacia de turno (cruz blanca sobre pin verde, etiqueta "De turno") y el punto azul del usuario si dio permiso.
    - Hoja inferior: foto del frente (si es destacada), chips "De turno ahora" y "Destacada", nombre, distancia, filas con dirección, horario del turno y teléfono, chips de servicios (si es destacada), botones "Ir ahora" (abre navegación en Google Maps), "Llamar" y "WhatsApp" (este último solo si es destacada), y el mismo aviso de llamar antes.
 3. **Farmacias cerca mío** (desde el botón en Hoy; para usar a cualquier hora)
    - Todas las farmacias ordenadas por distancia al usuario: primero las abiertas, después el resto. Las que no tienen coordenadas van al final.
@@ -89,14 +108,15 @@ Estados vacíos y de error en todas las pantallas: sin conexión, sin turno carg
 
 Tono oscuro (`#1E2A25` en encabezados) para diferenciarlo de la app pública. Requiere login con Firebase Auth (email y contraseña). Un solo usuario admin, creado a mano desde la consola de Firebase.
 
+0. **Selector de localidad** arriba del panel: todo lo que se ve y se edita (turnos, cambiar turno, cargar mes) es de esa localidad. Menú > "Localidades": crear o editar (nombre, orden, activa).
 1. **Panel:** tarjeta "De turno hoy" con botón "Cambiar turno"; lista de farmacias con miniatura y una etiqueta "Destacada" o "Básico"; botón "+ Agregar"; botón para cerrar sesión.
-2. **Editar farmacia:** foto del frente con "Sacar foto" y "Galería" (comprimir a ~1280 px de ancho antes de subir a `farmacias/{id}/frente.jpg` en Storage); interruptor "Plan destacado"; campos nombre, dirección, teléfono, WhatsApp, latitud y longitud (con ayuda: "En Google Maps, mantené presionado el lugar y copiá las coordenadas"), servicios como chips editables; horario de atención por día (vacío = cerrado; todo vacío = sin cargar) con "Copiar el lunes de martes a viernes"; "Guardar cambios".
-3. **Cambiar turno:** elegir día (por defecto el turno vigente), ver quién estaba, elegir la farmacia que lo reemplaza de una lista, aviso opcional prellenado ("Cambio de turno: hoy atiende Farmacia X"), "Confirmar cambio" y mensaje de éxito "Turno actualizado en la app".
-4. **Cargar mes:** pantalla para asignar una farmacia a cada día de un mes de una sola vez (los turnos llegan mes a mes).
+2. **Editar farmacia:** campo obligatorio "Localidad"; foto del frente con "Sacar foto" y "Galería" (comprimir a ~1280 px de ancho antes de subir a `farmacias/{id}/frente.jpg` en Storage); interruptor "Plan destacado"; campos nombre, dirección, teléfono, WhatsApp, latitud y longitud (con ayuda: "En Google Maps, mantené presionado el lugar y copiá las coordenadas"), servicios como chips editables; horario de atención por día (vacío = cerrado; todo vacío = sin cargar) con "Copiar el lunes de martes a viernes"; "Guardar cambios".
+3. **Cambiar turno:** elegir día (por defecto el turno vigente), ver quién estaba, elegir **una o más** farmacias que lo reemplazan, aviso opcional prellenado ("Cambio de turno: hoy atiende Farmacia X"), "Confirmar cambio" y mensaje de éxito "Turno actualizado en la app".
+4. **Cargar mes:** pantalla para asignar **una o más** farmacias a cada día de un mes de una sola vez (los turnos llegan mes a mes).
 
 ## Seguridad
 
-- Reglas de Firestore: lectura pública de `farmacias`, `turnos` y `config`; escritura solo para el admin (verificar por UID o por custom claim `admin == true`).
+- Reglas de Firestore: lectura pública de `localidades/**`, `farmacias` y `config` (y de la colección vieja `turnos`, solo lectura, hasta que se borre); escritura solo para el admin; el ID de cada turno tiene que ser una fecha `yyyy-MM-dd` (verificar por UID o por custom claim `admin == true`).
 - Reglas de Storage: lectura pública de `farmacias/**`; escritura solo admin, solo imágenes, máximo 2 MB.
 - Incluir `firestore.rules` y `storage.rules` en el repo.
 - No subir al repo claves ni el archivo de firma (`.jks`, `key.properties`). Agregarlos al `.gitignore`.

@@ -6,6 +6,7 @@ import '../repo.dart';
 import '../theme.dart';
 import '../turno_logic.dart';
 import 'admin_theme.dart';
+import 'localidad_admin.dart';
 
 class CambiarTurnoScreen extends StatefulWidget {
   const CambiarTurnoScreen({super.key});
@@ -14,11 +15,26 @@ class CambiarTurnoScreen extends StatefulWidget {
   State<CambiarTurnoScreen> createState() => _CambiarTurnoScreenState();
 }
 
+/// "Farmacia A", "Farmacia A y Farmacia B", "A, B y C".
+String unirNombres(List<String> nombres) => switch (nombres.length) {
+  0 => '',
+  1 => nombres.first,
+  _ => '${nombres.sublist(0, nombres.length - 1).join(', ')} y ${nombres.last}',
+};
+
+/// Aviso prellenado: "Cambio de turno: hoy atiende Farmacia X".
+String textoAvisoCambio(List<String> nombres, DateTime dia, bool esHoy) {
+  final verbo = nombres.length > 1 ? 'atienden' : 'atiende';
+  final cuando = esHoy ? 'hoy' : 'el ${fechaLarga(dia).toLowerCase()}';
+  return 'Cambio de turno: $cuando $verbo ${unirNombres(nombres)}';
+}
+
 class _CambiarTurnoScreenState extends State<CambiarTurnoScreen> {
   DateTime? _dia;
+  Localidad? _localidad;
   Turno? _actual;
   bool _cargandoActual = true;
-  String? _elegida;
+  final List<String> _elegidas = [];
   final _aviso = TextEditingController();
   bool _guardando = false;
 
@@ -26,7 +42,9 @@ class _CambiarTurnoScreenState extends State<CambiarTurnoScreen> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (_dia == null) {
-      _dia = DatosScope.of(context).fechaVigente; // por defecto: turno vigente
+      final datos = DatosScope.of(context);
+      _dia = datos.fechaVigente; // por defecto: turno vigente
+      _localidad = LocalidadAdmin.instancia.actual(datos);
       _cargarActual();
     }
   }
@@ -38,14 +56,19 @@ class _CambiarTurnoScreenState extends State<CambiarTurnoScreen> {
   }
 
   Future<void> _cargarActual() async {
+    final loc = _localidad;
     setState(() {
       _cargandoActual = true;
       _actual = null;
-      _elegida = null;
+      _elegidas.clear();
       _aviso.clear();
     });
+    if (loc == null) {
+      setState(() => _cargandoActual = false);
+      return;
+    }
     try {
-      final t = await Repo.instancia.turnoDe(_dia!);
+      final t = await Repo.instancia.turnoDe(loc.id, _dia!);
       if (!mounted) return;
       setState(() {
         _actual = t;
@@ -74,22 +97,32 @@ class _CambiarTurnoScreenState extends State<CambiarTurnoScreen> {
     _cargarActual();
   }
 
-  void _elegir(Farmacia f) {
+  void _alternar(Farmacia f) {
+    final datos = DatosScope.of(context);
     setState(() {
-      _elegida = f.id;
-      final esVigente = mismoDia(_dia!, DatosScope.of(context).fechaVigente);
-      _aviso.text = esVigente
-          ? 'Cambio de turno: hoy atiende ${f.nombre}'
-          : 'Cambio de turno: el ${fechaLarga(_dia!).toLowerCase()} atiende ${f.nombre}';
+      _elegidas.contains(f.id) ? _elegidas.remove(f.id) : _elegidas.add(f.id);
+      _aviso.text = _elegidas.isEmpty
+          ? (_actual?.aviso ?? '')
+          : textoAvisoCambio(
+              [for (final id in _elegidas) datos.farmacias[id]?.nombre ?? id],
+              _dia!,
+              mismoDia(_dia!, datos.fechaVigente),
+            );
     });
   }
 
   Future<void> _confirmar() async {
-    if (_elegida == null) return;
+    final loc = _localidad;
+    if (_elegidas.isEmpty || loc == null) return;
     setState(() => _guardando = true);
     try {
       await Repo.instancia.guardarTurno(
-        Turno(fecha: _dia!, farmaciaId: _elegida!, aviso: _aviso.text.trim()),
+        loc.id,
+        Turno(
+          fecha: _dia!,
+          farmaciaIds: List.of(_elegidas),
+          aviso: _aviso.text.trim(),
+        ),
       );
       if (!mounted) return;
       avisar(context, 'Turno actualizado en la app');
@@ -104,13 +137,20 @@ class _CambiarTurnoScreenState extends State<CambiarTurnoScreen> {
   @override
   Widget build(BuildContext context) {
     final datos = DatosScope.of(context);
-    final farmacias = datos.farmacias.values.toList();
-    final anterior = _actual == null
-        ? null
-        : datos.farmacias[_actual!.farmaciaId];
+    final loc = _localidad;
+    final farmacias = [
+      for (final f in datos.farmacias.values)
+        if (f.localidadId == loc?.id) f,
+    ];
+    final anteriores = [
+      for (final id in _actual?.farmaciaIds ?? const <String>[])
+        datos.farmacias[id]?.nombre ?? 'farmacia borrada',
+    ];
 
     return Scaffold(
-      appBar: adminAppBar('Cambiar turno'),
+      appBar: adminAppBar(
+        loc == null ? 'Cambiar turno' : 'Cambiar turno · ${loc.nombre}',
+      ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -134,9 +174,9 @@ class _CambiarTurnoScreenState extends State<CambiarTurnoScreen> {
             child: _cargandoActual
                 ? const Text('Buscando...')
                 : Text(
-                    _actual == null
+                    anteriores.isEmpty
                         ? 'Ese día no tiene turno cargado.'
-                        : 'Estaba de turno: ${anterior?.nombre ?? 'farmacia borrada'}',
+                        : 'Estaba de turno: ${unirNombres(anteriores)}',
                     style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
           ),
@@ -145,32 +185,33 @@ class _CambiarTurnoScreenState extends State<CambiarTurnoScreen> {
             'La reemplaza',
             style: TextStyle(fontWeight: FontWeight.w700),
           ),
-          const SizedBox(height: 6),
+          const Padding(
+            padding: EdgeInsets.only(top: 2, bottom: 6),
+            child: Text(
+              'Podés elegir una o más farmacias.',
+              style: TextStyle(color: AppColors.secundario),
+            ),
+          ),
           if (farmacias.isEmpty)
             const Text(
-              'No hay farmacias cargadas.',
+              'No hay farmacias cargadas en esta localidad.',
               style: TextStyle(color: AppColors.secundario),
             ),
           for (final f in farmacias)
             Card(
               margin: const EdgeInsets.only(bottom: 8),
-              child: ListTile(
-                minTileHeight: 56,
+              child: CheckboxListTile(
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(18),
                 ),
-                selected: _elegida == f.id,
-                selectedColor: AppColors.verde,
+                value: _elegidas.contains(f.id),
+                activeColor: AppColors.verde,
                 title: Text(
                   f.nombre,
                   style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
                 subtitle: Text(f.direccion),
-                trailing: Icon(
-                  _elegida == f.id ? Icons.check_circle : Icons.circle_outlined,
-                  color: _elegida == f.id ? AppColors.verde : AppColors.borde,
-                ),
-                onTap: () => _elegir(f),
+                onChanged: (_) => _alternar(f),
               ),
             ),
           const SizedBox(height: 12),
@@ -187,7 +228,7 @@ class _CambiarTurnoScreenState extends State<CambiarTurnoScreen> {
             style: FilledButton.styleFrom(
               backgroundColor: AppColors.adminOscuro,
             ),
-            onPressed: _elegida == null || _guardando ? null : _confirmar,
+            onPressed: _elegidas.isEmpty || _guardando ? null : _confirmar,
             child: _guardando
                 ? const SizedBox(
                     width: 22,

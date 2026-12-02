@@ -10,25 +10,35 @@ import 'admin_theme.dart';
 import 'cambiar_turno_screen.dart';
 import 'cargar_mes_screen.dart';
 import 'editar_farmacia_screen.dart';
+import 'localidad_admin.dart';
+import 'localidades_screen.dart';
 
-class PanelScreen extends StatelessWidget {
+class PanelScreen extends StatefulWidget {
   const PanelScreen({super.key});
 
-  Future<void> _cerrarSesion(BuildContext context) async {
+  @override
+  State<PanelScreen> createState() => _PanelScreenState();
+}
+
+class _PanelScreenState extends State<PanelScreen> {
+  late Future<bool> _hayQueMigrar = Repo.instancia.hayQueMigrar();
+  bool _migrando = false;
+
+  Future<void> _cerrarSesion() async {
     await FirebaseAuth.instance.signOut();
-    if (context.mounted) Navigator.of(context).pop();
+    if (mounted) Navigator.of(context).pop();
   }
 
-  Future<void> _datosDeEjemplo(BuildContext context) async {
+  Future<void> _datosDeEjemplo() async {
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
         title: const Text('Cargar datos de ejemplo'),
         content: const Text(
-          'Se crean 3 farmacias ficticias ("Farmacia Ejemplo 1, 2 y 3") y '
-          'turnos rotativos para este mes y el que viene. '
-          'Los turnos de esos meses que ya estén cargados se reemplazan.\n\n'
-          'Usalo solo para probar.',
+          'Se crea la "Localidad de ejemplo" (inactiva: el público no la ve) '
+          'con 3 farmacias ficticias y turnos rotativos para este mes y el '
+          'que viene. Los domingos hay dos farmacias de turno.\n\n'
+          'No toca las localidades ni los turnos reales.',
         ),
         actions: [
           TextButton(
@@ -42,23 +52,101 @@ class PanelScreen extends StatelessWidget {
         ],
       ),
     );
-    if (ok != true || !context.mounted) return;
+    if (ok != true || !mounted) return;
     try {
       await Repo.instancia.cargarDatosDeEjemplo();
-      if (context.mounted) avisar(context, 'Datos de ejemplo cargados');
+      LocalidadAdmin.instancia.value = kLocalidadEjemplo.id;
+      if (mounted) {
+        avisar(
+          context,
+          'Datos de ejemplo cargados en "${kLocalidadEjemplo.nombre}"',
+        );
+      }
     } catch (e) {
-      if (context.mounted) avisar(context, mensajeDeError(e), error: true);
+      if (mounted) avisar(context, mensajeDeError(e), error: true);
     }
   }
 
-  void _ir(BuildContext context, Widget pantalla) =>
+  Future<void> _migrar() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Migrar datos a localidades'),
+        content: const Text(
+          'Se crea la localidad Claypole, se le asigna a las farmacias que no '
+          'tienen localidad y se copian todos los turnos a Claypole.\n\n'
+          'No se borra nada: los turnos viejos quedan como estaban.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(c, true),
+            child: const Text('Migrar'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    setState(() => _migrando = true);
+    try {
+      final r = await Repo.instancia.migrarALocalidades();
+      LocalidadAdmin.instancia.value = kLocalidadInicial.id;
+      if (!mounted) return;
+      setState(() => _hayQueMigrar = Future.value(false));
+      await showDialog<void>(
+        context: context,
+        builder: (c) => AlertDialog(
+          title: const Text('Migración terminada'),
+          content: Text(
+            'Se copiaron ${r.turnosCopiados} turnos a Claypole y se asignó la '
+            'localidad a ${r.farmaciasActualizadas} farmacias.\n\n'
+            'Revisá en la app (Hoy y Calendario) que los turnos se vean bien, '
+            'por ejemplo los de diciembre.\n\n'
+            'La colección vieja "turnos" NO se borró. Cuando estés seguro de '
+            'que todo está bien, borrala a mano desde la consola de Firebase '
+            '(Firestore Database > turnos > Eliminar colección).',
+          ),
+          actions: [
+            FilledButton(
+              onPressed: () => Navigator.pop(c),
+              child: const Text('Entendido'),
+            ),
+          ],
+        ),
+      );
+    } catch (e) {
+      if (mounted) avisar(context, mensajeDeError(e), error: true);
+    } finally {
+      if (mounted) setState(() => _migrando = false);
+    }
+  }
+
+  void _ir(Widget pantalla) =>
       Navigator.of(context).push(MaterialPageRoute(builder: (_) => pantalla));
 
   @override
   Widget build(BuildContext context) {
     final datos = DatosScope.of(context);
-    final farmacias = datos.farmacias.values.toList();
-    final hoy = datos.farmaciaHoy;
+    return ValueListenableBuilder(
+      valueListenable: LocalidadAdmin.instancia,
+      builder: (context, _, _) => _construir(datos),
+    );
+  }
+
+  Widget _construir(DatosApp datos) {
+    final loc = LocalidadAdmin.instancia.actual(datos);
+    final idsLocalidades = {for (final l in datos.localidades) l.id};
+    final farmacias = [
+      for (final f in datos.farmacias.values)
+        if (loc != null && f.localidadId == loc.id) f,
+    ];
+    final sinLocalidad = [
+      for (final f in datos.farmacias.values)
+        if (!idsLocalidades.contains(f.localidadId)) f,
+    ];
 
     return Scaffold(
       appBar: adminAppBar(
@@ -67,10 +155,12 @@ class PanelScreen extends StatelessWidget {
           PopupMenuButton<String>(
             tooltip: 'Más opciones',
             onSelected: (v) {
-              if (v == 'ejemplo') _datosDeEjemplo(context);
-              if (v == 'salir') _cerrarSesion(context);
+              if (v == 'localidades') _ir(const LocalidadesScreen());
+              if (v == 'ejemplo') _datosDeEjemplo();
+              if (v == 'salir') _cerrarSesion();
             },
             itemBuilder: (_) => const [
+              PopupMenuItem(value: 'localidades', child: Text('Localidades')),
               PopupMenuItem(
                 value: 'ejemplo',
                 child: Text('Cargar datos de ejemplo'),
@@ -83,108 +173,310 @@ class PanelScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: AppColors.adminOscuro,
-              borderRadius: BorderRadius.circular(18),
+          FutureBuilder<bool>(
+            future: _hayQueMigrar,
+            builder: (context, snap) => snap.data == true
+                ? Padding(
+                    padding: const EdgeInsets.only(bottom: 16),
+                    child: _TarjetaMigracion(
+                      migrando: _migrando,
+                      onMigrar: _migrar,
+                    ),
+                  )
+                : const SizedBox.shrink(),
+          ),
+          _SelectorLocalidadAdmin(datos: datos, actual: loc),
+          const SizedBox(height: 16),
+          if (loc == null)
+            const Tarjeta(
+              child: Text(
+                'Todavía no hay localidades. Si venís de la versión anterior, '
+                'tocá "Migrar datos a localidades". Si no, creá una desde el '
+                'menú > Localidades.',
+                style: TextStyle(color: AppColors.secundario),
+              ),
+            )
+          else ...[
+            _TarjetaDeTurnoHoy(
+              localidad: loc,
+              fecha: datos.fechaVigente,
+              farmacias: datos.farmacias,
+              onCambiar: () => _ir(const CambiarTurnoScreen()),
+              onCargarMes: () => _ir(const CargarMesScreen()),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            const SizedBox(height: 22),
+            Row(
               children: [
-                Text(
-                  'De turno hoy',
-                  style: TextStyle(color: Colors.white.withValues(alpha: 0.7)),
+                Expanded(
+                  child: Text(
+                    'Farmacias de ${loc.nombre}',
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  hoy?.nombre ?? 'Sin turno cargado',
+                FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.adminOscuro,
+                  ),
+                  onPressed: () => _ir(const EditarFarmaciaScreen()),
+                  icon: const Icon(Icons.add),
+                  label: const Text('Agregar'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            if (!datos.farmaciasCargadas)
+              const Center(child: CircularProgressIndicator())
+            else if (farmacias.isEmpty)
+              const Tarjeta(
+                child: Text(
+                  'Todavía no hay farmacias en esta localidad. Tocá "Agregar" '
+                  'para cargar la primera.',
+                  style: TextStyle(color: AppColors.secundario),
+                ),
+              )
+            else
+              for (final f in farmacias) ...[
+                _FilaFarmacia(
+                  farmacia: f,
+                  onTap: () => _ir(EditarFarmaciaScreen(farmacia: f)),
+                ),
+                const SizedBox(height: 10),
+              ],
+          ],
+          if (sinLocalidad.isNotEmpty) ...[
+            const SizedBox(height: 18),
+            const Text(
+              'Farmacias sin localidad',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+            ),
+            const Padding(
+              padding: EdgeInsets.only(top: 4, bottom: 10),
+              child: Text(
+                'No aparecen en la app hasta que les asignes una localidad.',
+                style: TextStyle(color: AppColors.secundario),
+              ),
+            ),
+            for (final f in sinLocalidad) ...[
+              _FilaFarmacia(
+                farmacia: f,
+                onTap: () => _ir(EditarFarmaciaScreen(farmacia: f)),
+              ),
+              const SizedBox(height: 10),
+            ],
+          ],
+          const SizedBox(height: 24),
+          OutlinedButton.icon(
+            onPressed: _cerrarSesion,
+            icon: const Icon(Icons.logout),
+            label: const Text('Cerrar sesión'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TarjetaMigracion extends StatelessWidget {
+  const _TarjetaMigracion({required this.migrando, required this.onMigrar});
+
+  final bool migrando;
+  final VoidCallback onMigrar;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.aviso,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFF2C66D)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Hay datos de la versión anterior',
+            style: TextStyle(
+              color: AppColors.avisoTexto,
+              fontWeight: FontWeight.w800,
+              fontSize: 16,
+            ),
+          ),
+          const SizedBox(height: 6),
+          const Text(
+            'Los turnos todavía están en el formato de antes (solo Claypole). '
+            'Pasalos a la estructura por localidades para que la app los '
+            'muestre.',
+            style: TextStyle(color: AppColors.avisoTexto),
+          ),
+          const SizedBox(height: 12),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.adminOscuro,
+            ),
+            onPressed: migrando ? null : onMigrar,
+            child: migrando
+                ? const SizedBox(
+                    width: 22,
+                    height: 22,
+                    child: CircularProgressIndicator(strokeWidth: 2.5),
+                  )
+                : const Text('Migrar datos a localidades'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SelectorLocalidadAdmin extends StatelessWidget {
+  const _SelectorLocalidadAdmin({required this.datos, required this.actual});
+
+  final DatosApp datos;
+  final Localidad? actual;
+
+  @override
+  Widget build(BuildContext context) {
+    if (datos.localidades.isEmpty) return const SizedBox.shrink();
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.borde),
+      ),
+      child: Row(
+        children: [
+          const Icon(
+            Icons.location_city_outlined,
+            color: AppColors.adminOscuro,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: DropdownButtonHideUnderline(
+              child: DropdownButton<String>(
+                isExpanded: true,
+                value: actual?.id,
+                items: [
+                  for (final l in datos.localidades)
+                    DropdownMenuItem(
+                      value: l.id,
+                      child: Text(
+                        l.activa ? l.nombre : '${l.nombre} (inactiva)',
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                ],
+                onChanged: (id) => LocalidadAdmin.instancia.value = id,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TarjetaDeTurnoHoy extends StatelessWidget {
+  const _TarjetaDeTurnoHoy({
+    required this.localidad,
+    required this.fecha,
+    required this.farmacias,
+    required this.onCambiar,
+    required this.onCargarMes,
+  });
+
+  final Localidad localidad;
+  final DateTime fecha;
+  final Map<String, Farmacia> farmacias;
+  final VoidCallback onCambiar;
+  final VoidCallback onCargarMes;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.adminOscuro,
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'De turno hoy en ${localidad.nombre}',
+            style: TextStyle(color: Colors.white.withValues(alpha: 0.7)),
+          ),
+          const SizedBox(height: 4),
+          StreamBuilder<Turno?>(
+            stream: Repo.instancia.turnoEnVivo(localidad.id, fecha),
+            builder: (context, snap) {
+              final ids = snap.data?.farmaciaIds ?? const <String>[];
+              if (ids.isEmpty) {
+                return Text(
+                  snap.connectionState == ConnectionState.waiting
+                      ? 'Buscando...'
+                      : 'Sin turno cargado',
                   style: const TextStyle(
                     color: Colors.white,
                     fontSize: 20,
                     fontWeight: FontWeight.w800,
                   ),
-                ),
-                if (hoy != null)
-                  Text(
-                    hoy.direccion,
-                    style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.7),
-                    ),
-                  ),
-                const SizedBox(height: 14),
-                Row(
-                  children: [
-                    Expanded(
-                      child: FilledButton(
-                        style: FilledButton.styleFrom(
-                          backgroundColor: Colors.white,
-                          foregroundColor: AppColors.adminOscuro,
-                        ),
-                        onPressed: () =>
-                            _ir(context, const CambiarTurnoScreen()),
-                        child: const Text('Cambiar turno'),
+                );
+              }
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (final id in ids) ...[
+                    Text(
+                      farmacias[id]?.nombre ?? 'Farmacia borrada',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w800,
                       ),
                     ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: OutlinedButton(
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: Colors.white,
-                          side: const BorderSide(color: Colors.white54),
+                    if (farmacias[id] != null)
+                      Text(
+                        farmacias[id]!.direccion,
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.7),
                         ),
-                        onPressed: () => _ir(context, const CargarMesScreen()),
-                        child: const Text('Cargar mes'),
                       ),
-                    ),
                   ],
-                ),
-              ],
-            ),
+                ],
+              );
+            },
           ),
-          const SizedBox(height: 22),
+          const SizedBox(height: 14),
           Row(
             children: [
-              const Expanded(
-                child: Text(
-                  'Farmacias',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+              Expanded(
+                child: FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: Colors.white,
+                    foregroundColor: AppColors.adminOscuro,
+                  ),
+                  onPressed: onCambiar,
+                  child: const Text('Cambiar turno'),
                 ),
               ),
-              FilledButton.icon(
-                style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.adminOscuro,
+              const SizedBox(width: 10),
+              Expanded(
+                child: OutlinedButton(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: Colors.white,
+                    backgroundColor: Colors.transparent,
+                    side: const BorderSide(color: Colors.white54),
+                  ),
+                  onPressed: onCargarMes,
+                  child: const Text('Cargar mes'),
                 ),
-                onPressed: () => _ir(context, const EditarFarmaciaScreen()),
-                icon: const Icon(Icons.add),
-                label: const Text('Agregar'),
               ),
             ],
-          ),
-          const SizedBox(height: 12),
-          if (!datos.farmaciasCargadas)
-            const Center(child: CircularProgressIndicator())
-          else if (farmacias.isEmpty)
-            const Tarjeta(
-              child: Text(
-                'Todavía no hay farmacias. Tocá "Agregar" para cargar la primera, '
-                'o usá "Cargar datos de ejemplo" del menú para probar.',
-                style: TextStyle(color: AppColors.secundario),
-              ),
-            )
-          else
-            for (final f in farmacias) ...[
-              _FilaFarmacia(
-                farmacia: f,
-                onTap: () => _ir(context, EditarFarmaciaScreen(farmacia: f)),
-              ),
-              const SizedBox(height: 10),
-            ],
-          const SizedBox(height: 24),
-          OutlinedButton.icon(
-            onPressed: () => _cerrarSesion(context),
-            icon: const Icon(Icons.logout),
-            label: const Text('Cerrar sesión'),
           ),
         ],
       ),

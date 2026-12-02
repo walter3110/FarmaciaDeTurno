@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'compartir.dart';
+import 'datos.dart';
 import 'models.dart';
 import 'turno_logic.dart';
 
@@ -30,18 +31,16 @@ Future<void> abrirWhatsapp(BuildContext context, Farmacia f) => _abrir(
 );
 
 /// Abre la navegación de Google Maps. Si la farmacia no tiene coordenadas,
-/// busca por dirección.
-Future<void> comoLlegar(BuildContext context, Farmacia f) {
-  final destino = f.tieneUbicacion
-      ? '${f.lat},${f.lng}'
-      : '${f.direccion}, Claypole, Almirante Brown, Buenos Aires';
-  return _abrir(
-    context,
-    Uri.https('www.google.com', '/maps/dir/', {
-      'api': '1',
-      'destination': destino,
-    }),
-  );
+/// busca por dirección (con su localidad).
+Future<void> comoLlegar(BuildContext context, Farmacia f) =>
+    _abrir(context, enlaceComoLlegar(f, nombreLocalidad(context, f)));
+
+/// Nombre de la localidad de la farmacia ("Claypole"), si se conoce.
+String? nombreLocalidad(BuildContext context, Farmacia f) {
+  for (final l in DatosScope.of(context).localidades) {
+    if (l.id == f.localidadId) return l.nombre;
+  }
+  return null;
 }
 
 /// Comparte por WhatsApp el turno que empieza el día [fecha].

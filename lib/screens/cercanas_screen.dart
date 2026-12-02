@@ -133,7 +133,7 @@ class _CuerpoState extends State<_Cuerpo> {
     }
 
     final ahora = datos.horaActual();
-    final deTurnoId = datos.farmaciaHoy?.id;
+    final deTurnoIds = {for (final f in datos.farmaciasHoy) f.id};
     final todas = [
       for (final c in ordenarPorDistancia(
         datos.farmacias.values,
@@ -142,7 +142,7 @@ class _CuerpoState extends State<_Cuerpo> {
       ))
         (
           cercana: c,
-          deTurno: c.farmacia.id == deTurnoId,
+          deTurno: deTurnoIds.contains(c.farmacia.id),
           estado: estadoHorario(c.farmacia.horario, ahora),
         ),
     ];

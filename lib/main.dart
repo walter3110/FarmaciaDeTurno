@@ -5,6 +5,7 @@ import 'datos.dart';
 import 'firebase_options.dart';
 import 'screens/calendario_screen.dart';
 import 'screens/hoy_screen.dart';
+import 'screens/localidad_screen.dart';
 import 'screens/detalle_screen.dart';
 import 'theme.dart';
 import 'ubicacion.dart';
@@ -89,6 +90,9 @@ class _InicioShellState extends State<InicioShell> {
 
   @override
   Widget build(BuildContext context) {
+    final datos = DatosScope.of(context);
+    // Primera apertura con varias localidades: "¿Dónde estás?".
+    if (datos.necesitaElegirLocalidad) return const ElegirLocalidadScreen();
     return Scaffold(
       body: IndexedStack(
         index: _tab,

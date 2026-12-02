@@ -39,8 +39,8 @@ void main() {
       reloj: () => ahora,
       farmacias: {'a': farmaciaA, 'b': farmaciaB},
       turnos: [
-        Turno(fecha: DateTime(2026, 11, 12), farmaciaId: 'a'),
-        Turno(fecha: DateTime(2026, 11, 13), farmaciaId: 'b'),
+        Turno(fecha: DateTime(2026, 11, 12), farmaciaIds: ['a']),
+        Turno(fecha: DateTime(2026, 11, 13), farmaciaIds: ['b']),
       ],
     );
     addTearDown(datos.dispose);
