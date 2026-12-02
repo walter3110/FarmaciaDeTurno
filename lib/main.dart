@@ -20,19 +20,19 @@ Future<void> main() async {
   } catch (e) {
     errorFirebase = e;
   }
-  runApp(TurnosClaypoleApp(errorFirebase: errorFirebase));
+  runApp(FarmaciasDeTurnoApp(errorFirebase: errorFirebase));
 }
 
-class TurnosClaypoleApp extends StatefulWidget {
-  const TurnosClaypoleApp({super.key, this.errorFirebase});
+class FarmaciasDeTurnoApp extends StatefulWidget {
+  const FarmaciasDeTurnoApp({super.key, this.errorFirebase});
 
   final Object? errorFirebase;
 
   @override
-  State<TurnosClaypoleApp> createState() => _TurnosClaypoleAppState();
+  State<FarmaciasDeTurnoApp> createState() => _FarmaciasDeTurnoAppState();
 }
 
-class _TurnosClaypoleAppState extends State<TurnosClaypoleApp> {
+class _FarmaciasDeTurnoAppState extends State<FarmaciasDeTurnoApp> {
   DatosApp? _datos;
 
   @override
@@ -54,7 +54,7 @@ class _TurnosClaypoleAppState extends State<TurnosClaypoleApp> {
   Widget build(BuildContext context) {
     final datos = _datos;
     return MaterialApp(
-      title: 'Turnos Claypole',
+      title: 'Farmacias de Turno Alte. Brown',
       debugShowCheckedModeBanner: false,
       theme: construirTema(),
       // DatosScope arriba del Navigator: así todas las pantallas lo ven.

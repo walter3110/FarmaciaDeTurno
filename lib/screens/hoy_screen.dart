@@ -111,7 +111,7 @@ class _Encabezado extends StatelessWidget {
                       const SizedBox(width: 10),
                       const Flexible(
                         child: Text(
-                          'Turnos Claypole',
+                          'Farmacias de Turno',
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             color: AppColors.petroleo,

@@ -1,4 +1,6 @@
-# Turnos Claypole – App de farmacias de turno
+# Farmacias de Turno Alte. Brown – App de farmacias de turno
+
+Marca: **WRC Tech**. ID del paquete: `com.wrctech.farmaciasdeturno`. Nombre corto bajo el ícono: "Farmacias de Turno". Nombre completo (`MaterialApp.title` y Google Play): "Farmacias de Turno Alte. Brown".
 
 Instrucciones para el agente de código. Leé todo antes de empezar.
 
@@ -23,7 +25,7 @@ App Android gratuita (Flutter) para que los vecinos de **Claypole (Almirante Bro
 ## Lo que ya existe
 
 - `lib/models.dart`: clases `Farmacia` y `Turno` (con `fromDoc`/`toMap`) y helpers de fechas en español (`idDeFecha`, `fechaDesdeId`, `diaCorto`, `fechaLarga`, `mesAnio`). Usalo y ajustalo si hace falta.
-- Todavía no existe el proyecto Flutter. Crealo con `flutter create --org com.turnosclaypole turnos_claypole` y conservá `lib/models.dart` y este archivo.
+- El proyecto Flutter ya existe. El paquete Dart se sigue llamando `turnos_claypole` (los imports usan `package:turnos_claypole/...`); el ID de Android es `com.wrctech.farmaciasdeturno`.
 
 ## Modelo de datos (Firestore)
 
@@ -60,14 +62,14 @@ El turno dura 24 h y cambia a la `horaCambio` (por defecto 08:00, hora de Argent
 Estilo (paleta verde claro, en `lib/theme.dart`): fondo verde menta `#F1F8F5`, verde agua `#DCF1E9` para chips y elementos secundarios, verde `#1A6E59` para botones, verde petróleo `#0F4C45` para títulos, texto `#17312C`, secundario `#546A63`, bordes sutiles `#D5E8E1`, tarjetas blancas con bordes redondeados (16–20 px), tipografía Inter o la del sistema. Botones de al menos 48 px de alto. Nada de emojis.
 
 1. **Hoy (inicio)**
-   - Encabezado verde con cruz de farmacia, "Turnos Claypole", la fecha larga ("Jueves 12 de noviembre") y el título "Farmacia de turno hoy".
+   - Encabezado verde con cruz de farmacia, "Farmacias de Turno", la fecha larga ("Jueves 12 de noviembre") y el título "Farmacia de turno hoy".
    - Tarjeta principal superpuesta al encabezado: foto del frente (**solo si `destacada` y hay `fotoUrl`**), chip "De turno · 24 horas", nombre, dirección, "De turno hasta mañana 8:00 h · a X km" (la distancia solo si hay ubicación), botones "Cómo llegar" (primario) y "Llamar", y debajo el aviso "Te recomendamos llamar antes para confirmar que esté abierta." (no se promete que esté abierta: los datos son orientativos).
    - Si el turno tiene `aviso`, mostrarlo en un banner llamativo arriba de la tarjeta.
    - Reloj "EL TURNO TERMINA EN" (horas, minutos, segundos) que se actualiza cada segundo, con la fecha y hora de finalización. Al llegar a cero pasa solo al turno siguiente.
    - Botón "COMPARTIR TURNO" que abre WhatsApp con el turno (desde/hasta, farmacia, dirección, teléfono, recomendación de llamar antes y enlace de descarga). No comparte farmacias de ejemplo.
    - Botón "Farmacias cerca mío" (ver abajo).
    - Lista "Próximos turnos" con los 2–3 días siguientes (día corto, número, farmacia, dirección).
-   - Mantener presionado el título "Turnos Claypole" abre el **login de administrador** (acceso oculto).
+   - Mantener presionado el título "Farmacias de Turno" abre el **login de administrador** (acceso oculto).
 2. **Mapa / Detalle**
    - Mapa a pantalla completa con el pin de la farmacia de turno (cruz blanca sobre pin verde, etiqueta "De turno") y el punto azul del usuario si dio permiso.
    - Hoja inferior: foto del frente (si es destacada), chips "De turno ahora" y "Destacada", nombre, distancia, filas con dirección, horario del turno y teléfono, chips de servicios (si es destacada), botones "Ir ahora" (abre navegación en Google Maps), "Llamar" y "WhatsApp" (este último solo si es destacada), y el mismo aviso de llamar antes.
@@ -103,7 +105,7 @@ Tono oscuro (`#1E2A25` en encabezados) para diferenciarlo de la app pública. Re
 
 - Permisos: `INTERNET`, `ACCESS_COARSE_LOCATION`, `ACCESS_FINE_LOCATION`, `CAMERA` (si `image_picker` lo necesita).
 - Bloque `<queries>` en el manifest para los intents `tel:`, `https:` y `geo:` (requisito de Android 11+ para `url_launcher`).
-- Nombre visible de la app: "Turnos Claypole".
+- Nombre visible bajo el ícono (`android:label`): "Farmacias de Turno".
 - Preparado para generar un `.aab` firmado para Play Store (documentar los pasos de firma en el README).
 
 ## Entregables

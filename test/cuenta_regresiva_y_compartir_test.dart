@@ -134,7 +134,7 @@ void main() {
     test('el enlace es el de esta app, no otro', () {
       expect(
         kEnlaceDescarga,
-        'https://play.google.com/store/apps/details?id=com.turnosclaypole.turnos_claypole',
+        'https://play.google.com/store/apps/details?id=com.wrctech.farmaciasdeturno',
       );
     });
 

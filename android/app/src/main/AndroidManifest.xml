@@ -6,7 +6,7 @@
          si el permiso estuviera declarado, Android obligaría a pedirlo antes. -->
 
     <application
-        android:label="Turnos Claypole"
+        android:label="Farmacias de Turno"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

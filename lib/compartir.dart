@@ -9,7 +9,7 @@ import 'models.dart';
 /// (android/app/build.gradle.kts). Funciona una vez publicada la app; durante
 /// la prueba cerrada solo lo pueden abrir los testers anotados.
 const kEnlaceDescarga =
-    'https://play.google.com/store/apps/details?id=com.turnosclaypole.turnos_claypole';
+    'https://play.google.com/store/apps/details?id=com.wrctech.farmaciasdeturno';
 
 /// Las farmacias de "Cargar datos de ejemplo" tienen IDs que empiezan así.
 const kPrefijoEjemplo = 'ejemplo-';

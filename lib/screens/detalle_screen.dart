@@ -11,7 +11,7 @@ import '../ubicacion.dart';
 import '../widgets.dart';
 
 /// Debe coincidir con el applicationId de Android (política de tiles de OSM).
-const kUserAgentPackage = 'com.turnosclaypole.turnos_claypole';
+const kUserAgentPackage = 'com.wrctech.farmaciasdeturno';
 
 /// Pestaña "Mapa": detalle de la farmacia de turno de hoy.
 class MapaHoyScreen extends StatelessWidget {

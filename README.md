@@ -1,7 +1,13 @@
-# Turnos Claypole
+# Farmacias de Turno Alte. Brown
 
-App Android gratuita para que los vecinos de Claypole (Almirante Brown) vean
-qué farmacia está de turno, dónde queda y cómo llegar. Las farmacias pueden
+App Android gratuita de **WRC Tech** para que los vecinos de Almirante Brown
+vean qué farmacia está de turno en su localidad, dónde queda y cómo llegar.
+
+- Nombre en Google Play: **Farmacias de Turno Alte. Brown**
+- Nombre bajo el ícono: **Farmacias de Turno**
+- ID del paquete (applicationId): `com.wrctech.farmaciasdeturno`
+
+ Las farmacias pueden
 pagar un **plan destacado** (foto del frente, sello "Destacada", servicios y
 botón de WhatsApp). Tiene un **panel de administrador** escondido para cargar
 farmacias, fotos y turnos desde el celular.
@@ -114,6 +120,31 @@ Esto reemplaza `lib/firebase_options.dart` (hoy es un archivo provisorio) y
 crea `android/app/google-services.json`. Si abrís la app antes de este paso,
 vas a ver la pantalla "Falta configurar Firebase".
 
+### 4.1 Si ya la tenías configurada con el ID viejo
+
+Hasta la versión de prueba, la app se llamaba "Turnos Claypole" y su ID era
+`com.turnosclaypole.turnos_claypole`. Ahora el ID es
+`com.wrctech.farmaciasdeturno`. Para Firebase es **otra app Android dentro del
+mismo proyecto** `turnos-claypole`, así que hay que volver a correr:
+
+```bash
+flutterfire configure
+```
+
+- Si pregunta si querés **reusar** los valores de `firebase.json`: contestá
+  **no** (`n`). Si no, se queda con el ID viejo.
+- Elegí el proyecto `turnos-claypole` y solo **android**.
+- Va a decir que la app `com.wrctech.farmaciasdeturno` no está registrada y la
+  registra sola.
+- Si pregunta si querés sobrescribir archivos: **yes**.
+
+**No edites a mano** `lib/firebase_options.dart` ni
+`android/app/google-services.json`: los arma este comando. Los datos
+(farmacias y turnos) no se tocan: están en el proyecto, no en la app.
+
+La app vieja (la de "Turnos Claypole") queda instalada en el celular como otra
+app distinta: desinstalala para no confundirte.
+
 ## 5. Crear el usuario administrador y publicar las reglas
 
 ### Crear el admin
@@ -174,7 +205,7 @@ solo del admin, solo imágenes y de menos de 2 MB.
 
 ### Entrar al panel de administrador
 
-En la pantalla **Hoy**, **mantené presionado** el título "Turnos Claypole"
+En la pantalla **Hoy**, **mantené presionado** el título "Farmacias de Turno"
 (arriba a la izquierda). Se abre el login. Entrá con el email y la contraseña
 del paso 5.
 

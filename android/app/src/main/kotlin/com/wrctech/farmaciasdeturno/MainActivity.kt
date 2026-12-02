@@ -1,4 +1,4 @@
-package com.turnosclaypole.turnos_claypole
+package com.wrctech.farmaciasdeturno
 
 import io.flutter.embedding.android.FlutterActivity
 
