@@ -1,20 +1,15 @@
-/// Arma el mensaje para compartir el turno por WhatsApp.
+/// Arma el mensaje para compartir el turno (WhatsApp u otra app).
 ///
 /// Es código sin Flutter ni Firebase para poder probarlo con tests.
 library;
 
 import 'models.dart';
-
-/// Enlace de la app en Google Play. Se arma con el applicationId real
-/// (android/app/build.gradle.kts). Funciona una vez publicada la app; durante
-/// la prueba cerrada solo lo pueden abrir los testers anotados.
-const kEnlaceDescarga =
-    'https://play.google.com/store/apps/details?id=com.wrctech.farmaciasdeturno';
+import 'turno_logic.dart';
 
 /// Las farmacias de "Cargar datos de ejemplo" tienen IDs que empiezan así.
 const kPrefijoEjemplo = 'ejemplo-';
 
-/// "Jueves 12 de noviembre, 08:00 h"
+/// "Jueves 12 de noviembre, 08:00 h" (lo usa el reloj de cuenta regresiva).
 String fechaHoraLarga(DateTime f) =>
     '${fechaLarga(f)}, ${f.hour.toString().padLeft(2, '0')}:'
     '${f.minute.toString().padLeft(2, '0')} h';
@@ -31,61 +26,62 @@ String? motivoParaNoCompartir(List<Farmacia> farmacias) {
   return null;
 }
 
-/// "13/11 – 08:00 hs"
-String fechaHoraCorta(DateTime f) {
-  String dos(int n) => n.toString().padLeft(2, '0');
-  return '${dos(f.day)}/${dos(f.month)} – ${dos(f.hour)}:${dos(f.minute)} hs';
+/// Firma al final del mensaje.
+const kFirmaCompartir = 'Enviado desde Farmacias de Turno Alte. Brown';
+
+/// "hasta mañana 8:00 h" / "hasta hoy 8:00 h" si el turno del día [fecha] es
+/// el vigente. Para otro día: "hasta el domingo 6 de diciembre a las 8:00 h".
+String hastaCuandoTurno(DateTime fecha, DateTime ahora, HoraCambio hc) {
+  if (esTurnoVigente(fecha, ahora, hc)) return textoHastaCuando(ahora, hc);
+  final fin = fechaLarga(finDeTurno(fecha, hc));
+  return 'hasta el ${fin[0].toLowerCase()}${fin.substring(1)} a las '
+      '${hc.texto} h';
 }
 
-const _separador = '━━━━━━━━━━━━━━';
-
-/// Mensaje para WhatsApp. [desde] y [hasta] son el inicio y el fin del turno;
-/// [farmacias] las que están de turno (hoy es una por día). Los emojis son
-/// solo del mensaje: en las pantallas de la app no se usan.
+/// Texto para compartir el turno que empieza el día [fecha]:
+///
+///     💊 Farmacia de turno en Claypole — Sábado 5 de diciembre
+///     Farmacia X
+///     📍 Calle 123
+///     📞 4200-0000
+///     🕗 De turno hasta mañana 8:00 h
+///     Cómo llegar: https://www.google.com/maps/dir/?api=1&destination=...
+///
+///     Enviado desde Farmacias de Turno Alte. Brown
+///
+/// Las líneas vacías (por ejemplo, sin teléfono) se omiten. Con varias
+/// farmacias, la línea 🕗 va una sola vez y después cada farmacia.
 String mensajeTurno({
-  required DateTime desde,
-  required DateTime hasta,
+  required DateTime fecha,
   required List<Farmacia> farmacias,
-  String enlace = kEnlaceDescarga,
+  required String? localidad,
+  required DateTime ahora,
+  HoraCambio horaCambio = HoraCambio.porDefecto,
 }) {
-  final titulo = farmacias.length > 1
-      ? 'FARMACIAS DE TURNO'
-      : 'FARMACIA DE TURNO';
-  final b = StringBuffer()
-    ..writeln('💚 FARMACIA DE TURNO')
-    ..writeln()
-    ..writeln('🕗 TURNO VIGENTE')
-    ..writeln('Desde: ${fechaHoraCorta(desde)}')
-    ..writeln('Hasta: ${fechaHoraCorta(hasta)}')
-    ..writeln()
-    ..writeln(_separador)
-    ..writeln()
-    ..writeln('🏥 $titulo');
+  final varias = farmacias.length > 1;
+  final enLocalidad = (localidad ?? '').trim().isEmpty
+      ? ''
+      : ' en ${localidad!.trim()}';
+  final hasta = '🕗 De turno ${hastaCuandoTurno(fecha, ahora, horaCambio)}';
+  final lineas = <String>[
+    '💊 ${varias ? 'Farmacias' : 'Farmacia'} de turno$enLocalidad — '
+        '${fechaLarga(fecha)}',
+    if (varias) hasta,
+  ];
   for (final f in farmacias) {
-    b
-      ..writeln()
-      ..writeln('💊 ${f.nombre}')
-      ..writeln()
-      ..writeln('📍 Dirección: ${f.direccion}');
-    if (f.telefono.trim().isNotEmpty) {
-      b
-        ..writeln()
-        ..writeln('📞 Teléfono: ${f.telefono}');
-    }
+    if (varias) lineas.add('');
+    lineas.addAll([
+      f.nombre,
+      if (f.direccion.trim().isNotEmpty) '📍 ${f.direccion.trim()}',
+      if (f.telefono.trim().isNotEmpty) '📞 ${f.telefono.trim()}',
+      if (!varias) hasta,
+      'Cómo llegar: ${enlaceComoLlegar(f, localidad)}',
+    ]);
   }
-  b
-    ..writeln()
-    ..writeln('☎️ Recomendamos llamar antes para confirmar disponibilidad.')
-    ..writeln()
-    ..writeln(_separador)
-    ..writeln()
-    ..writeln('📲 Consultá tu farmacia de turno desde nuestra aplicación.')
-    ..writeln()
-    ..writeln('👇 DESCARGÁ LA APP GRATIS')
-    ..writeln(enlace)
-    ..writeln()
-    ..write('💚 Farmacias de Turno');
-  return b.toString();
+  lineas
+    ..add('')
+    ..add(kFirmaCompartir);
+  return lineas.join('\n');
 }
 
 /// Destino para Google Maps: coordenadas si las hay; si no, la dirección

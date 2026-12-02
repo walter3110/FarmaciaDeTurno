@@ -18,7 +18,7 @@ App Android gratuita (Flutter) para que los vecinos de **Almirante Brown (Buenos
 - **Flutter** (Dart, null safety, Material 3).
 - **Firebase**: Firestore (datos), Storage (fotos), Auth (login del admin con email y contraseña). Configurar con `flutterfire configure`.
 - **Mapa:** `flutter_map` + `latlong2` con tiles de OpenStreetMap (no requiere API key). Definir `userAgentPackageName` con el applicationId.
-- `url_launcher` (llamar, WhatsApp, abrir navegación en Google Maps), `geolocator` (distancia al usuario; la app debe funcionar igual si niega el permiso), `image_picker` (foto del frente en el admin).
+- `url_launcher` (llamar, WhatsApp, abrir navegación en Google Maps), `share_plus` (compartir el turno; si falla, `https://wa.me/?text=...`), `shared_preferences` (localidad elegida y última sincronización), `geolocator` (distancia al usuario; la app debe funcionar igual si niega el permiso), `image_picker` (foto del frente en el admin).
 - Agregar dependencias con `flutter pub add` para obtener versiones actuales y compatibles.
 - Evitar `intl` para fechas: ya hay helpers propios en `lib/models.dart`.
 
@@ -84,14 +84,14 @@ Estilo (paleta verde claro, en `lib/theme.dart`): fondo verde menta `#F1F8F5`, v
    - Tarjeta principal (una por farmacia si hay varias ese día, ordenadas por distancia si hay ubicación) superpuesta al encabezado: foto del frente (**solo si `destacada` y hay `fotoUrl`**), chip "De turno · 24 horas", nombre, dirección, "De turno hasta mañana 8:00 h · a X km" (la distancia solo si hay ubicación), botones "Cómo llegar" (primario) y "Llamar", y debajo el aviso "Te recomendamos llamar antes para confirmar que esté abierta." (no se promete que esté abierta: los datos son orientativos).
    - Si el turno tiene `aviso`, mostrarlo en un banner llamativo arriba de la tarjeta.
    - Reloj "EL TURNO TERMINA EN" (horas, minutos, segundos) que se actualiza cada segundo, con la fecha y hora de finalización. Al llegar a cero pasa solo al turno siguiente.
-   - Botón "COMPARTIR TURNO" que abre WhatsApp con el turno (desde/hasta, farmacia, dirección, teléfono, recomendación de llamar antes y enlace de descarga). No comparte farmacias de ejemplo.
+   - Botón "Compartir" en cada tarjeta (ver "Compartir" más abajo). No comparte farmacias de ejemplo.
    - Botón "Farmacias cerca mío" (ver abajo).
    - Lista "Próximos turnos" con los 2–3 días siguientes (día corto, número, farmacias, direcciones).
    - "Cómo llegar" sin coordenadas busca `'${direccion}, ${localidad.nombre}, Almirante Brown, Buenos Aires'`.
    - Mantener presionado el título "Farmacias de Turno" abre el **login de administrador** (acceso oculto).
 2. **Mapa / Detalle**
    - Mapa a pantalla completa con un pin por cada farmacia de turno (cruz blanca sobre pin verde, etiqueta "De turno") y el punto azul del usuario si dio permiso.
-   - Hoja inferior: foto del frente (si es destacada), chips "De turno ahora" y "Destacada", nombre, distancia, filas con dirección, horario del turno y teléfono, chips de servicios (si es destacada), botones "Ir ahora" (abre navegación en Google Maps), "Llamar" y "WhatsApp" (este último solo si es destacada), y el mismo aviso de llamar antes.
+   - Hoja inferior: foto del frente (si es destacada), chips "De turno ahora" y "Destacada", nombre, distancia, filas con dirección, horario del turno y teléfono, chips de servicios (si es destacada), botones "Ir ahora" (abre navegación en Google Maps), "Llamar" y "WhatsApp" (este último solo si es destacada), el mismo aviso de llamar antes y el botón "Compartir" del día.
 3. **Farmacias cerca mío** (desde el botón en Hoy; para usar a cualquier hora)
    - Todas las farmacias ordenadas por distancia al usuario: primero las abiertas, después el resto. Las que no tienen coordenadas van al final.
    - Estado según el `horario`: "Abierta · cierra 20:30", "Cerrada · abre mañana 08:30", "Horario sin cargar". La de turno figura siempre "DE TURNO · 24 horas".
@@ -100,7 +100,22 @@ Estilo (paleta verde claro, en `lib/theme.dart`): fondo verde menta `#F1F8F5`, v
 4. **Calendario**
    - Título "Calendario", mes y año, flechas para mes anterior y siguiente.
    - Tira de días seleccionables y lista de turnos del mes (día, farmacia, dirección, "8:00 a 8:00 h"); el turno vigente marcado con "HOY".
-   - Tocar un turno abre su detalle.
+   - Tocar un turno abre su detalle (con todas las farmacias de ese día y el botón "Compartir" con el texto de ese día).
+
+**Compartir** (`lib/compartir.dart`, `compartirTurno` en `lib/acciones.dart`): usa `share_plus` para que el usuario elija WhatsApp u otra app; si falla, abre `https://wa.me/?text=...`. Texto (se omiten las líneas vacías; con varias farmacias, la línea 🕗 va una vez y se listan todas):
+
+```
+💊 Farmacia de turno en {Localidad} — {fecha larga}
+{Nombre}
+📍 {Dirección}
+📞 {Teléfono}
+🕗 De turno hasta {mañana/hoy} {hora} h      (otro día: "hasta el viernes 25 de diciembre a las 8:00 h")
+Cómo llegar: https://www.google.com/maps/dir/?api=1&destination={lat,lng o dirección codificada}
+
+Enviado desde Farmacias de Turno Alte. Brown
+```
+
+Los emojis van solo en el texto compartido, nunca en las pantallas.
 
 Estados vacíos y de error en todas las pantallas: sin conexión, sin turno cargado para hoy ("Todavía no está cargado el turno de hoy"), farmacia sin coordenadas (ocultar el mapa y dejar "Cómo llegar" buscando por dirección).
 

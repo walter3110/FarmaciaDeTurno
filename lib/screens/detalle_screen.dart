@@ -119,6 +119,16 @@ class DetalleFarmacia extends StatelessWidget {
           ),
         _ContenidoHoja(farmacia: f, turno: turno),
       ],
+      const SizedBox(height: 14),
+      SizedBox(
+        width: double.infinity,
+        child: OutlinedButton.icon(
+          onPressed: () =>
+              compartirTurno(context, fecha: turno.fecha, farmacias: farmacias),
+          icon: const Icon(Icons.share_outlined),
+          label: const Text('Compartir'),
+        ),
+      ),
     ];
 
     // Sin coordenadas, o sin internet (los mapas no cargan): sin mapa,

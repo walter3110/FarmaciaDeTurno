@@ -92,110 +92,118 @@ void main() {
       nombre: 'Farmacia Del Centro',
       direccion: 'Av. Siempreviva 742',
       telefono: '4200-0000',
+      lat: -34.8,
+      lng: -58.33,
     );
+    const sinTelNiCoords = Farmacia(
+      id: 'def456',
+      nombre: 'Farmacia Norte',
+      direccion: 'Calle 1 & 2',
+    );
+    // Sábado 5/12/2026 a las 10:00 (hora de Argentina): turno vigente del 5.
+    final ahora = DateTime.utc(2026, 12, 5, 10);
 
-    test('arma el formato pedido con los datos de la farmacia', () {
+    test('una farmacia: formato completo', () {
       final m = mensajeTurno(
-        desde: DateTime(2026, 11, 13, 8),
-        hasta: DateTime(2026, 11, 14, 8),
+        fecha: DateTime(2026, 12, 5),
         farmacias: [real],
+        localidad: 'Claypole',
+        ahora: ahora,
       );
       expect(
         m,
-        '💚 FARMACIA DE TURNO\n'
+        '💊 Farmacia de turno en Claypole — Sábado 5 de diciembre\n'
+        'Farmacia Del Centro\n'
+        '📍 Av. Siempreviva 742\n'
+        '📞 4200-0000\n'
+        '🕗 De turno hasta mañana 8:00 h\n'
+        'Cómo llegar: https://www.google.com/maps/dir/?api=1&destination=-34.8%2C-58.33\n'
         '\n'
-        '🕗 TURNO VIGENTE\n'
-        'Desde: 13/11 – 08:00 hs\n'
-        'Hasta: 14/11 – 08:00 hs\n'
-        '\n'
-        '━━━━━━━━━━━━━━\n'
-        '\n'
-        '🏥 FARMACIA DE TURNO\n'
-        '\n'
-        '💊 Farmacia Del Centro\n'
-        '\n'
-        '📍 Dirección: Av. Siempreviva 742\n'
-        '\n'
-        '📞 Teléfono: 4200-0000\n'
-        '\n'
-        '☎️ Recomendamos llamar antes para confirmar disponibilidad.\n'
-        '\n'
-        '━━━━━━━━━━━━━━\n'
-        '\n'
-        '📲 Consultá tu farmacia de turno desde nuestra aplicación.\n'
-        '\n'
-        '👇 DESCARGÁ LA APP GRATIS\n'
-        '$kEnlaceDescarga\n'
-        '\n'
-        '💚 Farmacias de Turno',
+        'Enviado desde Farmacias de Turno Alte. Brown',
       );
     });
 
-    test('el enlace es el de esta app, no otro', () {
+    test('sin teléfono omite la línea; sin coordenadas usa la dirección', () {
+      final m = mensajeTurno(
+        fecha: DateTime(2026, 12, 5),
+        farmacias: [sinTelNiCoords],
+        localidad: 'Burzaco',
+        ahora: ahora,
+      );
+      expect(m, isNot(contains('📞')));
+      final link = Uri.parse(
+        m
+            .split('\n')
+            .firstWhere((l) => l.startsWith('Cómo llegar: '))
+            .substring('Cómo llegar: '.length),
+      );
       expect(
-        kEnlaceDescarga,
-        'https://play.google.com/store/apps/details?id=com.wrctech.farmaciasdeturno',
+        link.queryParameters['destination'],
+        'Calle 1 & 2, Burzaco, Almirante Brown, Buenos Aires',
       );
     });
 
-    test('fin de año: 31/12 a 01/01', () {
+    test('de madrugada el turno vigente dura "hasta hoy"', () {
       final m = mensajeTurno(
-        desde: DateTime(2026, 12, 31, 8),
-        hasta: DateTime(2027, 1, 1, 8),
+        fecha: DateTime(2026, 12, 4),
         farmacias: [real],
+        localidad: 'Claypole',
+        ahora: DateTime.utc(2026, 12, 5, 3),
       );
-      expect(m, contains('Desde: 31/12 – 08:00 hs\nHasta: 01/01 – 08:00 hs'));
+      expect(m, contains('🕗 De turno hasta hoy 8:00 h'));
     });
 
-    test('con dos farmacias el título va en plural', () {
+    test('día futuro (Calendario): dice hasta qué día', () {
       final m = mensajeTurno(
-        desde: DateTime(2026, 11, 13, 8),
-        hasta: DateTime(2026, 11, 14, 8),
-        farmacias: [
-          real,
-          const Farmacia(
-            id: 'y',
-            nombre: 'Farmacia Otra',
-            direccion: 'Calle 2',
-          ),
-        ],
+        fecha: DateTime(2026, 12, 24),
+        farmacias: [real],
+        localidad: 'Claypole',
+        ahora: ahora,
       );
-      expect(m, contains('🏥 FARMACIAS DE TURNO'));
-      expect(m, contains('💊 Farmacia Del Centro'));
-      expect(m, contains('💊 Farmacia Otra'));
+      expect(m, startsWith('💊 Farmacia de turno en Claypole — Jueves 24 de'));
+      expect(
+        m,
+        contains('🕗 De turno hasta el viernes 25 de diciembre a las 8:00 h'),
+      );
     });
 
-    test('los emojis llegan bien codificados al enlace de WhatsApp', () {
+    test('varias farmacias: todas, y la hora una sola vez', () {
+      final m = mensajeTurno(
+        fecha: DateTime(2026, 12, 5),
+        farmacias: [real, sinTelNiCoords],
+        localidad: 'Claypole',
+        ahora: ahora,
+      );
+      expect(m, startsWith('💊 Farmacias de turno en Claypole'));
+      expect('🕗'.allMatches(m).length, 1);
+      expect(m, contains('Farmacia Del Centro\n📍 Av. Siempreviva 742'));
+      expect(m, contains('Farmacia Norte\n📍 Calle 1 & 2'));
+      expect('Cómo llegar:'.allMatches(m).length, 2);
+      expect(m, endsWith('\n\nEnviado desde Farmacias de Turno Alte. Brown'));
+    });
+
+    test('sin localidad no deja " en " colgado', () {
+      final m = mensajeTurno(
+        fecha: DateTime(2026, 12, 5),
+        farmacias: [real],
+        localidad: null,
+        ahora: ahora,
+      );
+      expect(m, startsWith('💊 Farmacia de turno — Sábado 5 de diciembre'));
+    });
+
+    test('el enlace de WhatsApp (respaldo) codifica todo bien', () {
       final texto = mensajeTurno(
-        desde: DateTime(2026, 11, 13, 8),
-        hasta: DateTime(2026, 11, 14, 8),
-        farmacias: [real],
+        fecha: DateTime(2026, 12, 5),
+        farmacias: [real, sinTelNiCoords],
+        localidad: 'Claypole',
+        ahora: ahora,
       );
-      expect(enlaceWhatsapp(texto).queryParameters['text'], texto);
-    });
-
-    test('sin teléfono no agrega la línea vacía', () {
-      final m = mensajeTurno(
-        desde: DateTime(2026, 11, 12, 8),
-        hasta: DateTime(2026, 11, 13, 8),
-        farmacias: [const Farmacia(id: 'x', nombre: 'F', direccion: 'Calle 1')],
-      );
-      expect(m.contains('Teléfono'), isFalse);
-    });
-
-    test('el enlace de WhatsApp codifica acentos, saltos y símbolos', () {
-      final uri = enlaceWhatsapp('Dirección: Av. 1 & 2\n• Teléfono #3');
+      final uri = enlaceWhatsapp(texto);
       expect(uri.host, 'wa.me');
       expect(uri.toString(), isNot(contains('\n')));
       expect(uri.toString(), isNot(contains(' ')));
-      expect(uri.toString(), contains('%0A')); // salto de línea
-      expect(uri.toString(), contains('%26')); // &
-      expect(uri.toString(), contains('%23')); // #
-      // WhatsApp recibe el texto original, sin cambios.
-      expect(
-        uri.queryParameters['text'],
-        'Dirección: Av. 1 & 2\n• Teléfono #3',
-      );
+      expect(uri.queryParameters['text'], texto);
     });
 
     test('sin farmacias avisa que no hay datos', () {

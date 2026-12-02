@@ -59,7 +59,7 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.text('COMPARTIR TURNO'), findsOneWidget);
+    expect(find.text('Compartir'), findsOneWidget);
     expect(find.textContaining('De turno · 24 horas'), findsOneWidget);
     expect(find.textContaining('Abierta ahora'), findsNothing);
     expect(
@@ -113,14 +113,8 @@ void main() {
     );
     expect(find.text('EL TURNO TERMINA EN'), findsOneWidget);
 
-    // Compartir sin datos avisa y no abre nada.
-    await tester.ensureVisible(find.text('COMPARTIR TURNO'));
-    await tester.tap(find.text('COMPARTIR TURNO'));
-    await tester.pump();
-    expect(
-      find.text('No hay datos disponibles para compartir.'),
-      findsOneWidget,
-    );
+    // Sin turno no hay tarjeta, así que tampoco botón para compartir.
+    expect(find.text('Compartir'), findsNothing);
 
     await tester.pumpWidget(const SizedBox());
   });

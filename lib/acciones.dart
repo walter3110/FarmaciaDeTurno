@@ -1,10 +1,10 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'compartir.dart';
 import 'datos.dart';
 import 'models.dart';
-import 'turno_logic.dart';
 
 /// Abre una URL en otra app y avisa si no se pudo.
 Future<void> _abrir(BuildContext context, Uri uri) async {
@@ -43,23 +43,34 @@ String? nombreLocalidad(BuildContext context, Farmacia f) {
   return null;
 }
 
-/// Comparte por WhatsApp el turno que empieza el día [fecha].
+/// Comparte el turno que empieza el día [fecha]. Abre el menú de compartir
+/// del celular (WhatsApp u otra app); si falla, abre WhatsApp directo.
 /// Si no hay datos reales para compartir, avisa y no abre nada.
 Future<void> compartirTurno(
   BuildContext context, {
   required DateTime fecha,
-  required HoraCambio horaCambio,
   required List<Farmacia> farmacias,
 }) async {
+  final messenger = ScaffoldMessenger.of(context);
   final motivo = motivoParaNoCompartir(farmacias);
   if (motivo != null) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(motivo)));
+    messenger.showSnackBar(SnackBar(content: Text(motivo)));
     return;
   }
+  final datos = DatosScope.of(context);
   final texto = mensajeTurno(
-    desde: inicioDeTurno(fecha, horaCambio),
-    hasta: finDeTurno(fecha, horaCambio),
+    fecha: fecha,
     farmacias: farmacias,
+    localidad:
+        nombreLocalidad(context, farmacias.first) ?? datos.localidad?.nombre,
+    ahora: datos.horaActual(),
+    horaCambio: datos.horaCambio,
   );
-  await _abrir(context, enlaceWhatsapp(texto));
+  try {
+    final r = await SharePlus.instance.share(ShareParams(text: texto));
+    if (r.status != ShareResultStatus.unavailable) return;
+  } catch (_) {
+    // Sin menú de compartir: probamos con WhatsApp directo.
+  }
+  if (context.mounted) await _abrir(context, enlaceWhatsapp(texto));
 }

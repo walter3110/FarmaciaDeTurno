@@ -247,24 +247,6 @@ class _Contenido extends StatelessWidget {
         const SizedBox(height: 14),
         SizedBox(
           width: double.infinity,
-          child: FilledButton.icon(
-            style: FilledButton.styleFrom(
-              backgroundColor: AppColors.whatsapp,
-              minimumSize: const Size.fromHeight(52),
-            ),
-            onPressed: () => compartirTurno(
-              context,
-              fecha: datos.fechaVigente,
-              horaCambio: datos.horaCambio,
-              farmacias: farmacias,
-            ),
-            icon: const IconoWhatsapp(),
-            label: const Text('COMPARTIR TURNO'),
-          ),
-        ),
-        const SizedBox(height: 10),
-        SizedBox(
-          width: double.infinity,
           child: OutlinedButton.icon(
             style: OutlinedButton.styleFrom(
               minimumSize: const Size.fromHeight(52),
@@ -406,6 +388,19 @@ class _TarjetaTurno extends StatelessWidget {
                     ),
                   ],
                 ],
+              ),
+              const SizedBox(height: 10),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: () => compartirTurno(
+                    context,
+                    fecha: turno.fecha,
+                    farmacias: DatosScope.of(context).farmaciasDe(turno),
+                  ),
+                  icon: const Icon(Icons.share_outlined),
+                  label: const Text('Compartir'),
+                ),
               ),
               const SizedBox(height: 12),
               AvisoConfirmar(hayTelefono: farmacia.telefono.isNotEmpty),
