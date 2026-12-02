@@ -328,6 +328,14 @@ Panel > **+ Agregar**:
   cerrada. Si lo dejás todo vacío, aparece como "Horario sin cargar".
 - **Guardar cambios.**
 
+### Farmacias cerca mío
+
+En la pantalla Hoy, el ícono **Cerca mío** (al lado de la localidad) abre la
+lista de **todas** las farmacias cargadas, de todas las localidades, ordenadas
+de la más cercana a la más lejana. Primero aparecen las abiertas. El
+interruptor **Solo abiertas ahora** deja solo las que están abiertas según su
+horario (y la de turno): para que sirva, cargá el horario de cada farmacia.
+
 ### Turnos
 
 - **Cargar mes**: elegí el mes con las flechas, tocá cada día y marcá la

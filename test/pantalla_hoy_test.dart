@@ -60,6 +60,8 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Compartir'), findsOneWidget);
+    // Ícono arriba para buscar farmacias cercanas (todas, no solo la de turno).
+    expect(find.text('Cerca mío'), findsOneWidget);
     expect(find.textContaining('De turno · 24 horas'), findsOneWidget);
     expect(find.textContaining('Abierta ahora'), findsNothing);
     expect(

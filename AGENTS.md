@@ -79,23 +79,23 @@ Estilo (paleta verde claro, en `lib/theme.dart`): fondo verde menta `#F1F8F5`, v
 
 1. **Hoy (inicio)**
    - Encabezado verde con cruz de farmacia, "Farmacias de Turno", la fecha larga ("Jueves 12 de noviembre") y el título "Farmacia de turno hoy".
-   - Debajo del título, la localidad elegida ("Claypole ▾"): un toque abre la lista para cambiarla.
+   - Debajo del título, la localidad elegida ("Claypole ▾"): un toque abre la lista para cambiarla. Al lado, el ícono "Cerca mío" (abre "Farmacias cerca mío"); si no entran en una línea, el ícono pasa abajo.
    - Primera apertura: si hay más de una localidad activa, pantalla "¿Dónde estás?" con la lista; si hay una sola, se elige sola.
    - Tarjeta principal (una por farmacia si hay varias ese día, ordenadas por distancia si hay ubicación) superpuesta al encabezado: foto del frente (**solo si `destacada` y hay `fotoUrl`**), chip "De turno · 24 horas", nombre, dirección, "De turno hasta mañana 8:00 h · a X km" (la distancia solo si hay ubicación), botones "Cómo llegar" (primario) y "Llamar", y debajo el aviso "Te recomendamos llamar antes para confirmar que esté abierta." (no se promete que esté abierta: los datos son orientativos).
    - Si el turno tiene `aviso`, mostrarlo en un banner llamativo arriba de la tarjeta.
    - Reloj "EL TURNO TERMINA EN" (horas, minutos, segundos) que se actualiza cada segundo, con la fecha y hora de finalización. Al llegar a cero pasa solo al turno siguiente.
    - Botón "Compartir" en cada tarjeta (ver "Compartir" más abajo). No comparte farmacias de ejemplo.
-   - Botón "Farmacias cerca mío" (ver abajo).
+   - Botón "Farmacias cerca mío" (ver abajo), además del ícono del encabezado.
    - Lista "Próximos turnos" con los 2–3 días siguientes (día corto, número, farmacias, direcciones).
    - "Cómo llegar" sin coordenadas busca `'${direccion}, ${localidad.nombre}, Almirante Brown, Buenos Aires'`.
    - Mantener presionado el título "Farmacias de Turno" abre el **login de administrador** (acceso oculto).
 2. **Mapa / Detalle**
    - Mapa a pantalla completa con un pin por cada farmacia de turno (cruz blanca sobre pin verde, etiqueta "De turno") y el punto azul del usuario si dio permiso.
    - Hoja inferior: foto del frente (si es destacada), chips "De turno ahora" y "Destacada", nombre, distancia, filas con dirección, horario del turno y teléfono, chips de servicios (si es destacada), botones "Ir ahora" (abre navegación en Google Maps), "Llamar" y "WhatsApp" (este último solo si es destacada), el mismo aviso de llamar antes y el botón "Compartir" del día.
-3. **Farmacias cerca mío** (desde el botón en Hoy; para usar a cualquier hora)
-   - Todas las farmacias ordenadas por distancia al usuario: primero las abiertas, después el resto. Las que no tienen coordenadas van al final.
+3. **Farmacias cerca mío** (desde el ícono "Cerca mío" o el botón en Hoy; para usar a cualquier hora)
+   - **Todas** las farmacias cargadas (de todas las localidades, no solo la de turno) ordenadas por distancia al usuario: primero las abiertas, después el resto. Las que no tienen coordenadas van al final.
    - Estado según el `horario`: "Abierta · cierra 20:30", "Cerrada · abre mañana 08:30", "Horario sin cargar". La de turno figura siempre "DE TURNO · 24 horas".
-   - Interruptor "Solo abiertas ahora" (encendido por defecto) y aviso de que los horarios son orientativos (llamar antes).
+   - Interruptor "Solo abiertas ahora" (**apagado** por defecto: si las farmacias no tienen horario cargado, encendido dejaría solo la de turno) y aviso de que los horarios son orientativos (llamar antes).
    - Sin ubicación: explicar por qué (GPS apagado, permiso negado o bloqueado) con un botón para resolverlo.
 4. **Calendario**
    - Título "Calendario", mes y año, flechas para mes anterior y siguiente.

@@ -77,7 +77,9 @@ class _Cuerpo extends StatefulWidget {
 }
 
 class _CuerpoState extends State<_Cuerpo> {
-  bool _soloAbiertas = true;
+  // Arranca mostrando TODAS las farmacias cargadas: si todavía no tienen
+  // horario, con "solo abiertas" quedaría únicamente la de turno.
+  bool _soloAbiertas = false;
 
   @override
   Widget build(BuildContext context) {

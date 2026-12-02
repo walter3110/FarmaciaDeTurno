@@ -78,54 +78,69 @@ Future<DatosApp> abrir(WidgetTester tester, DateTime ahora) async {
 }
 
 void main() {
-  testWidgets('lunes 10:00: abiertas por distancia, la de turno incluida', (
+  testWidgets('por defecto muestra TODAS las farmacias cargadas', (
     tester,
   ) async {
     await abrir(tester, DateTime.utc(2026, 11, 16, 10));
 
-    expect(find.text('Farmacia Prueba Cerca'), findsOneWidget);
-    expect(find.text('Farmacia Prueba Media'), findsOneWidget);
-    expect(find.text('Farmacia Prueba De Turno'), findsOneWidget);
-    // Sin horario no se muestra con "Solo abiertas ahora".
-    expect(find.text('Farmacia Prueba Sin Horario'), findsNothing);
-    expect(find.text('Ver 1 farmacia cerrada o sin horario'), findsOneWidget);
+    // Todas, no solo la de turno (también la que no tiene horario cargado).
+    for (final n in [
+      'Farmacia Prueba Cerca',
+      'Farmacia Prueba Media',
+      'Farmacia Prueba De Turno',
+      'Farmacia Prueba Sin Horario',
+    ]) {
+      expect(find.text(n), findsOneWidget);
+    }
     expect(find.textContaining('Abierta · cierra 13:00'), findsNWidgets(2));
     expect(find.textContaining('DE TURNO · 24 horas'), findsOneWidget);
+    expect(find.textContaining('Horario sin cargar'), findsOneWidget);
 
-    // Orden: cerca (55 m), media (560 m), de turno (2,2 km).
+    // Orden: primero las abiertas por distancia: cerca (55 m), media
+    // (560 m), de turno (2,2 km); después el resto (sin horario, 110 m).
     final y = [
       'Farmacia Prueba Cerca',
       'Farmacia Prueba Media',
       'Farmacia Prueba De Turno',
+      'Farmacia Prueba Sin Horario',
     ].map((t) => tester.getTopLeft(find.text(t)).dy).toList();
-    expect(y[0] < y[1] && y[1] < y[2], isTrue);
+    expect(y[0] < y[1] && y[1] < y[2] && y[2] < y[3], isTrue);
     expect(find.text('60 m'), findsOneWidget);
+
+    // Con "Solo abiertas ahora" se oculta la que no tiene horario.
+    await tester.tap(find.text('Solo abiertas ahora'));
+    await tester.pumpAndSettle();
+    expect(find.text('Farmacia Prueba Sin Horario'), findsNothing);
+    expect(find.text('Ver 1 farmacia cerrada o sin horario'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('a la noche solo queda la de turno; se pueden ver todas', (
+  testWidgets('a la noche la de turno va primera; el filtro deja solo esa', (
     tester,
   ) async {
     await abrir(tester, DateTime.utc(2026, 11, 16, 23));
 
-    expect(find.text('Farmacia Prueba De Turno'), findsOneWidget);
-    expect(find.text('Farmacia Prueba Cerca'), findsNothing);
-    expect(find.text('Ver 3 farmacias cerradas o sin horario'), findsOneWidget);
-
-    await tester.tap(find.text('Ver 3 farmacias cerradas o sin horario'));
-    await tester.pump();
     expect(find.text('Farmacia Prueba Cerca'), findsOneWidget);
     expect(
       find.textContaining('Cerrada · abre mañana 08:30'),
       findsNWidgets(2),
     );
-    expect(find.textContaining('Horario sin cargar'), findsOneWidget);
     // La de turno (la única abierta) queda primera aunque esté más lejos.
     expect(
       tester.getTopLeft(find.text('Farmacia Prueba De Turno')).dy,
       lessThan(tester.getTopLeft(find.text('Farmacia Prueba Cerca')).dy),
     );
+
+    await tester.tap(find.text('Solo abiertas ahora'));
+    await tester.pumpAndSettle();
+    expect(find.text('Farmacia Prueba De Turno'), findsOneWidget);
+    expect(find.text('Farmacia Prueba Cerca'), findsNothing);
+    expect(find.text('Ver 3 farmacias cerradas o sin horario'), findsOneWidget);
+
+    await tester.tap(find.text('Ver 3 farmacias cerradas o sin horario'));
+    await tester.pumpAndSettle();
+    expect(find.text('Farmacia Prueba Cerca'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox());
   });

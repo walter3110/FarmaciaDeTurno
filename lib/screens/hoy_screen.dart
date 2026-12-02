@@ -106,41 +106,60 @@ class _Encabezado extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Mantener presionado abre el login de administrador (oculto).
-                GestureDetector(
-                  onLongPress: () => _abrirAdmin(context),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        width: 38,
-                        height: 38,
-                        decoration: BoxDecoration(
-                          color: AppColors.verde,
-                          borderRadius: BorderRadius.circular(11),
-                        ),
-                        alignment: Alignment.center,
-                        child: const CruzFarmacia(tamano: 20),
-                      ),
-                      const SizedBox(width: 10),
-                      const Flexible(
-                        child: Text(
-                          'Farmacias de Turno',
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: AppColors.petroleo,
-                            fontSize: 18,
-                            fontWeight: FontWeight.w700,
+                Row(
+                  children: [
+                    // Mantener presionado abre el login de administrador (oculto).
+                    Expanded(
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: GestureDetector(
+                          onLongPress: () => _abrirAdmin(context),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                width: 38,
+                                height: 38,
+                                decoration: BoxDecoration(
+                                  color: AppColors.verde,
+                                  borderRadius: BorderRadius.circular(11),
+                                ),
+                                alignment: Alignment.center,
+                                child: const CruzFarmacia(tamano: 20),
+                              ),
+                              const SizedBox(width: 10),
+                              const Flexible(
+                                child: Text(
+                                  'Farmacias de Turno',
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: AppColors.petroleo,
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 10),
-                _SelectorLocalidad(
-                  nombre: localidad,
-                  puedeCambiar: puedeCambiar,
+                // Si no entran en una línea, "Cerca mío" pasa abajo en lugar
+                // de cortar el nombre de la localidad.
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    _SelectorLocalidad(
+                      nombre: localidad,
+                      puedeCambiar: puedeCambiar,
+                    ),
+                    const BotonCercaMio(),
+                  ],
                 ),
                 const SizedBox(height: 16),
                 Text(
@@ -577,6 +596,51 @@ class CajaFecha extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Ícono "Cerca mío" del encabezado: abre todas las farmacias cargadas
+/// ordenadas por distancia (no solo la de turno).
+class BotonCercaMio extends StatelessWidget {
+  const BotonCercaMio({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: 'Farmacias cerca mío',
+      child: Material(
+        color: Colors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(999),
+          side: const BorderSide(color: AppColors.borde),
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(999),
+          onTap: () => Navigator.of(context)
+              .push(MaterialPageRoute(builder: (_) => const CercanasScreen())),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.near_me, size: 20, color: AppColors.verde),
+                  SizedBox(width: 6),
+                  Text(
+                    'Cerca mío',
+                    style: TextStyle(
+                      color: AppColors.petroleo,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
