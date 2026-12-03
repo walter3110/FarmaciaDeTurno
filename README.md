@@ -378,14 +378,19 @@ en un pendrive y en tu nube, junto con las contraseñas.
 
 ### 8.1 Crear la clave (una sola vez)
 
-`keytool` viene con Android Studio. En PowerShell:
+`keytool` viene con Android Studio. En el **Símbolo del sistema (cmd)**:
 
 ```bash
-& "C:\Program Files\Android\Android Studio\jbr\bin\keytool.exe" -genkey -v -keystore $HOME\turnos-claypole.jks -keyalg RSA -keysize 2048 -validity 10000 -alias turnos
+"C:\Program Files\Android\Android Studio\jbr\bin\keytool.exe" -genkey -v -keystore %USERPROFILE%\farmaciasdeturno.jks -keyalg RSA -keysize 2048 -validity 10000 -alias farmacias
 ```
 
 Te va a pedir una contraseña y algunos datos (nombre, ciudad). Queda el
-archivo `turnos-claypole.jks` en tu carpeta de usuario (`C:\Users\TuUsuario`).
+archivo `farmaciasdeturno.jks` en tu carpeta de usuario (`C:\Users\TuUsuario`).
+
+> La app usa **Firma de apps de Google Play**: Google guarda la clave
+> definitiva y esta es tu **clave de subida**. Si algún día la perdés, se
+> puede pedir a Google que la cambie (Play Console > Prueba y lanzamiento >
+> Configuración > Integridad de la app), pero tarda días: guardala bien.
 
 ### 8.2 Decirle al proyecto dónde está la clave
 
@@ -395,8 +400,8 @@ proyecto) con este contenido, cambiando los datos:
 ```
 storePassword=LA_CONTRASEÑA_QUE_PUSISTE
 keyPassword=LA_CONTRASEÑA_QUE_PUSISTE
-keyAlias=turnos
-storeFile=C:/Users/TuUsuario/turnos-claypole.jks
+keyAlias=farmacias
+storeFile=C:/Users/TuUsuario/farmaciasdeturno.jks
 ```
 
 (Usá barras `/` en la ruta, no `\`.)
@@ -417,10 +422,28 @@ flutter build appbundle --release
 El archivo queda en `build\app\outputs\bundle\release\app-release.aab`. Ese
 es el que se sube en Google Play Console (https://play.google.com/console).
 
-> Antes de publicar: cambiá el ícono (por ejemplo con el paquete
-> `flutter_launcher_icons`), y en Play Console completá la política de
-> privacidad (la app usa la ubicación solo en el teléfono para calcular la
-> distancia; no la guarda ni la envía).
+Para comprobar que quedó firmado con tu clave (y no con la de prueba):
+
+```bash
+"C:\Program Files\Android\Android Studio\jbr\bin\keytool.exe" -J-Duser.language=en -printcert -jarfile build\app\outputs\bundle\release\app-release.aab
+```
+
+En `Owner:` tienen que aparecer tus datos. Si dice `CN=Android Debug`, no
+encontró `android\key.properties`. (El `-J-Duser.language=en` evita un error
+de `keytool` en español.)
+
+> En Play Console completá también la política de privacidad (la app usa la
+> ubicación solo en el teléfono para calcular la distancia; no la guarda ni
+> la envía).
+
+### 8.4 Íconos
+
+- **Ícono de la app en el celular:** ya está en
+  `android\app\src\main\res\mipmap-*` (ícono adaptable: cada celular le
+  aplica su forma; en Android 13+ también tiene versión monocromo).
+- **Para Google Play:** ícono de 512×512 y gráfico destacado de 1024×500.
+- Todos salen de `herramientas\iconos\generar.py`. Para cambiar colores o el
+  diseño, editá ese archivo y volvé a correrlo (necesita Python con Pillow).
 
 ## 9. Cómo está organizado el código
 
