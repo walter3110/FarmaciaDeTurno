@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Farmacias de Turno Alte. Brown</title>
+<meta name="description" content="Farmacias de turno de Almirante Brown: cuál está abierta, dónde queda y cómo llegar.">
+<style>
+  :root { --fondo: #F1F8F5; --verde: #1A6E59; --petroleo: #0F4C45; --secundario: #546A63; --borde: #D5E8E1; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--fondo); color: #17312C;
+    font-family: Roboto, "Segoe UI", system-ui, -apple-system, sans-serif;
+    font-size: 17px; line-height: 1.6;
+  }
+  main { max-width: 640px; margin: 0 auto; padding: 48px 16px; text-align: center; }
+  .logo {
+    width: 88px; height: 88px; border-radius: 22px; margin: 0 auto 18px;
+    background: linear-gradient(135deg, #248A6E, var(--petroleo));
+    display: flex; align-items: center; justify-content: center;
+  }
+  .cruz { position: relative; width: 44px; height: 44px; }
+  .cruz::before, .cruz::after {
+    content: ""; position: absolute; background: #fff; border-radius: 4px;
+  }
+  .cruz::before { left: 15px; top: 0; width: 14px; height: 44px; }
+  .cruz::after { top: 15px; left: 0; width: 44px; height: 14px; }
+  h1 { color: var(--petroleo); margin: 0; font-size: 30px; line-height: 1.2; }
+  .sub { color: var(--verde); font-weight: 700; margin: 4px 0 14px; }
+  p { color: var(--secundario); }
+  a { color: var(--verde); font-weight: 600; }
+</style>
+</head>
+<body>
+<main>
+  <div class="logo" aria-hidden="true"><div class="cruz"></div></div>
+  <h1>Farmacias de Turno</h1>
+  <div class="sub">Almirante Brown</div>
+  <p>Qué farmacia está de turno hoy, dónde queda y cómo llegar.
+    App gratuita para Android de WRC Tech.</p>
+  <p><a href="privacidad.html">Política de privacidad</a></p>
+</main>
+</body>
+</html>
