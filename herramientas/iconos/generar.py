@@ -1,6 +1,6 @@
-"""Genera los íconos de Farmacias de Turno Alte. Brown.
+"""Genera los íconos de Farmacias de Turno.
 
-Uso: python3 -I generar.py <carpeta_salida_play> <carpeta_res_android> <fuentes>
+Uso: python3 -I generar.py <carpeta_salida_play> <carpeta_res_android> <fuentes> [subtítulo]
 """
 import os
 import sys
@@ -8,6 +8,9 @@ import sys
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 SALIDA, RES, FUENTES = sys.argv[1], sys.argv[2], sys.argv[3]
+# Subtítulo del gráfico destacado (4.º argumento, opcional): "Claypole",
+# "Almirante Brown", etc.
+SUBTITULO = sys.argv[4] if len(sys.argv) > 4 else 'Almirante Brown'
 SS = 4  # supersampling para bordes suaves
 
 VERDE = (26, 110, 89)       # #1A6E59 botones
@@ -140,7 +143,7 @@ def grafico_destacado():
     x = int(W * 0.065)
     d.text((x, H * 0.20), 'Farmacias de Turno', font=f('Roboto-Black.ttf', 64),
            fill=PETROLEO)
-    d.text((x, H * 0.39), 'Almirante Brown', font=f('Roboto-Bold.ttf', 44),
+    d.text((x, H * 0.39), SUBTITULO, font=f('Roboto-Bold.ttf', 44),
            fill=VERDE)
     tag = f('Roboto-Regular.ttf', 27)
     d.text((x, H * 0.58), 'Qué farmacia está de turno hoy,', font=tag, fill=SECUNDARIO)

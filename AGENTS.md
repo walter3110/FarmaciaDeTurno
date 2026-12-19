@@ -1,6 +1,6 @@
 # Farmacias de Turno Alte. Brown – App de farmacias de turno
 
-Marca: **WRC Tech**. ID del paquete: `com.wrctech.farmaciasdeturno`. Nombre corto bajo el ícono: "Farmacias de Turno". Nombre completo (`MaterialApp.title` y Google Play): "Farmacias de Turno Alte. Brown".
+Marca: **WRC Tech**. ID del paquete: `com.wrctech.farmaciasdeturno`. Nombre corto bajo el ícono: "Farmacias de Turno". Nombre completo (`MaterialApp.title`): "Farmacias de Turno Alte. Brown". Nombre en Google Play por ahora: "Farmacias de Turno Claypole" (solo Claypole cargado); al sumar localidades se cambia en la ficha. La política de privacidad (`docs/privacidad.html`), el gráfico destacado y el cartel usan el mismo nombre que la ficha.
 
 Instrucciones para el agente de código. Leé todo antes de empezar.
 

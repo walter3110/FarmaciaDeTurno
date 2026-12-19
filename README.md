@@ -3,7 +3,9 @@
 App Android gratuita de **WRC Tech** para que los vecinos de Almirante Brown
 vean qué farmacia está de turno en su localidad, dónde queda y cómo llegar.
 
-- Nombre en Google Play: **Farmacias de Turno Alte. Brown**
+- Nombre en Google Play: **Farmacias de Turno Claypole** (mientras la app tenga
+  solo Claypole; al sumar localidades se cambia a "Farmacias de Turno Alte.
+  Brown" desde la ficha de Play Console, sin perder descargas ni reseñas)
 - Nombre bajo el ícono: **Farmacias de Turno**
 - ID del paquete (applicationId): `com.wrctech.farmaciasdeturno`
 

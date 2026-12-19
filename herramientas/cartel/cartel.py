@@ -1,11 +1,14 @@
-"""Cartel A4 con QR para promocionar Farmacias de Turno Alte. Brown.
+"""Cartel A4 con QR para promocionar Farmacias de Turno.
 
 Uso: python3 -I cartel.py <generar.py> <carpeta_fuentes> <libs_segno> <salida_sin_extension>
+           [subtítulo] [nombre en Google Play]
 """
 import io
 import sys
 
 GENERAR, FUENTES, LIBS, SALIDA = sys.argv[1:5]
+SUBTITULO = sys.argv[5] if len(sys.argv) > 5 else 'Almirante Brown'
+NOMBRE = sys.argv[6] if len(sys.argv) > 6 else 'Farmacias de Turno Alte. Brown'
 sys.path.insert(0, LIBS)
 import segno  # noqa: E402
 from PIL import Image, ImageDraw, ImageFont  # noqa: E402
@@ -15,6 +18,7 @@ from PIL import Image, ImageDraw, ImageFont  # noqa: E402
 codigo = open(GENERAR, encoding='utf-8').read()
 codigo = codigo[: codigo.index('os.makedirs(SALIDA')]
 codigo = codigo.replace('SALIDA, RES, FUENTES = sys.argv[1], sys.argv[2], sys.argv[3]', '')
+codigo = codigo.replace("SUBTITULO = sys.argv[4] if len(sys.argv) > 4 else 'Almirante Brown'", '')
 ns = {}
 exec(compile(codigo, 'generar.py', 'exec'), ns)
 icono_cuadrado = ns['icono_cuadrado']
@@ -52,12 +56,12 @@ ic = icono_cuadrado(lado, redondeado=0.24)
 titulo_f = fuente('Black', 118)
 sub_f = fuente('Bold', 76)
 tw = max(d.textlength('Farmacias de Turno', font=titulo_f),
-         d.textlength('Almirante Brown', font=sub_f))
+         d.textlength(SUBTITULO, font=sub_f))
 x0 = int((W - (lado + 60 + tw)) / 2)
 y0 = 190
 im.paste(ic, (x0, y0), ic)
 d.text((x0 + lado + 60, y0 + 40), 'Farmacias de Turno', font=titulo_f, fill=PETROLEO)
-d.text((x0 + lado + 60, y0 + 182), 'Almirante Brown', font=sub_f, fill=VERDE)
+d.text((x0 + lado + 60, y0 + 182), SUBTITULO, font=sub_f, fill=VERDE)
 
 # --- Pregunta grande ---
 y = 640
@@ -108,7 +112,7 @@ pie_y = H - 330
 d.rounded_rectangle([M, pie_y, W - M, pie_y + 190], 95, fill=PETROLEO)
 pie_f = fuente('Bold', 70)
 centrado(d, pie_y + 52, 'Gratis en Google Play  ·  Android', pie_f, BLANCO)
-centrado(d, H - 110, 'Farmacias de Turno Alte. Brown · WRC Tech', fuente('Medium', 46),
+centrado(d, H - 110, f'{NOMBRE} · WRC Tech', fuente('Medium', 46),
          SECUNDARIO)
 
 im.save(SALIDA + '.png', dpi=(300, 300))
