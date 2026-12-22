@@ -15,7 +15,11 @@ import 'localidades_screen.dart';
 import 'mapa_farmacias_screen.dart';
 
 class PanelScreen extends StatefulWidget {
-  const PanelScreen({super.key});
+  const PanelScreen({super.key, this.esInicio = false});
+
+  /// true en el panel web, donde el panel es la página principal: al cerrar
+  /// sesión no se vuelve atrás (aparece solo el login).
+  final bool esInicio;
 
   @override
   State<PanelScreen> createState() => _PanelScreenState();
@@ -27,7 +31,7 @@ class _PanelScreenState extends State<PanelScreen> {
 
   Future<void> _cerrarSesion() async {
     await FirebaseAuth.instance.signOut();
-    if (mounted) Navigator.of(context).pop();
+    if (mounted && !widget.esInicio) Navigator.of(context).pop();
   }
 
   Future<void> _datosDeEjemplo() async {
@@ -173,116 +177,118 @@ class _PanelScreenState extends State<PanelScreen> {
           ),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          FutureBuilder<bool>(
-            future: _hayQueMigrar,
-            builder: (context, snap) => snap.data == true
-                ? Padding(
-                    padding: const EdgeInsets.only(bottom: 16),
-                    child: _TarjetaMigracion(
-                      migrando: _migrando,
-                      onMigrar: _migrar,
-                    ),
-                  )
-                : const SizedBox.shrink(),
-          ),
-          _SelectorLocalidadAdmin(datos: datos, actual: loc),
-          const SizedBox(height: 16),
-          if (loc == null)
-            const Tarjeta(
-              child: Text(
-                'Todavía no hay localidades. Si venís de la versión anterior, '
-                'tocá "Migrar datos a localidades". Si no, creá una desde el '
-                'menú > Localidades.',
-                style: TextStyle(color: AppColors.secundario),
-              ),
-            )
-          else ...[
-            _TarjetaDeTurnoHoy(
-              localidad: loc,
-              fecha: datos.fechaVigente,
-              farmacias: datos.farmacias,
-              onCambiar: () => _ir(const CambiarTurnoScreen()),
-              onCargarMes: () => _ir(const CargarMesScreen()),
+      body: AnchoAdmin(
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            FutureBuilder<bool>(
+              future: _hayQueMigrar,
+              builder: (context, snap) => snap.data == true
+                  ? Padding(
+                      padding: const EdgeInsets.only(bottom: 16),
+                      child: _TarjetaMigracion(
+                        migrando: _migrando,
+                        onMigrar: _migrar,
+                      ),
+                    )
+                  : const SizedBox.shrink(),
             ),
-            const SizedBox(height: 10),
-            OutlinedButton.icon(
-              onPressed: () => _ir(const MapaFarmaciasScreen()),
-              icon: const Icon(Icons.map_outlined),
-              label: const Text('Mapa de farmacias y turnos'),
-            ),
-            const SizedBox(height: 22),
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Farmacias de ${loc.nombre}',
-                    style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-                FilledButton.icon(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.adminOscuro,
-                  ),
-                  onPressed: () => _ir(const EditarFarmaciaScreen()),
-                  icon: const Icon(Icons.add),
-                  label: const Text('Agregar'),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            if (!datos.farmaciasCargadas)
-              const Center(child: CircularProgressIndicator())
-            else if (farmacias.isEmpty)
+            _SelectorLocalidadAdmin(datos: datos, actual: loc),
+            const SizedBox(height: 16),
+            if (loc == null)
               const Tarjeta(
                 child: Text(
-                  'Todavía no hay farmacias en esta localidad. Tocá "Agregar" '
-                  'para cargar la primera.',
+                  'Todavía no hay localidades. Si venís de la versión anterior, '
+                  'tocá "Migrar datos a localidades". Si no, creá una desde el '
+                  'menú > Localidades.',
                   style: TextStyle(color: AppColors.secundario),
                 ),
               )
-            else
-              for (final f in farmacias) ...[
+            else ...[
+              _TarjetaDeTurnoHoy(
+                localidad: loc,
+                fecha: datos.fechaVigente,
+                farmacias: datos.farmacias,
+                onCambiar: () => _ir(const CambiarTurnoScreen()),
+                onCargarMes: () => _ir(const CargarMesScreen()),
+              ),
+              const SizedBox(height: 10),
+              OutlinedButton.icon(
+                onPressed: () => _ir(const MapaFarmaciasScreen()),
+                icon: const Icon(Icons.map_outlined),
+                label: const Text('Mapa de farmacias y turnos'),
+              ),
+              const SizedBox(height: 22),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Farmacias de ${loc.nombre}',
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.adminOscuro,
+                    ),
+                    onPressed: () => _ir(const EditarFarmaciaScreen()),
+                    icon: const Icon(Icons.add),
+                    label: const Text('Agregar'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              if (!datos.farmaciasCargadas)
+                const Center(child: CircularProgressIndicator())
+              else if (farmacias.isEmpty)
+                const Tarjeta(
+                  child: Text(
+                    'Todavía no hay farmacias en esta localidad. Tocá "Agregar" '
+                    'para cargar la primera.',
+                    style: TextStyle(color: AppColors.secundario),
+                  ),
+                )
+              else
+                for (final f in farmacias) ...[
+                  _FilaFarmacia(
+                    farmacia: f,
+                    onTap: () => _ir(EditarFarmaciaScreen(farmacia: f)),
+                  ),
+                  const SizedBox(height: 10),
+                ],
+            ],
+            if (sinLocalidad.isNotEmpty) ...[
+              const SizedBox(height: 18),
+              const Text(
+                'Farmacias sin localidad',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+              ),
+              const Padding(
+                padding: EdgeInsets.only(top: 4, bottom: 10),
+                child: Text(
+                  'No aparecen en la app hasta que les asignes una localidad.',
+                  style: TextStyle(color: AppColors.secundario),
+                ),
+              ),
+              for (final f in sinLocalidad) ...[
                 _FilaFarmacia(
                   farmacia: f,
                   onTap: () => _ir(EditarFarmaciaScreen(farmacia: f)),
                 ),
                 const SizedBox(height: 10),
               ],
-          ],
-          if (sinLocalidad.isNotEmpty) ...[
-            const SizedBox(height: 18),
-            const Text(
-              'Farmacias sin localidad',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
-            ),
-            const Padding(
-              padding: EdgeInsets.only(top: 4, bottom: 10),
-              child: Text(
-                'No aparecen en la app hasta que les asignes una localidad.',
-                style: TextStyle(color: AppColors.secundario),
-              ),
-            ),
-            for (final f in sinLocalidad) ...[
-              _FilaFarmacia(
-                farmacia: f,
-                onTap: () => _ir(EditarFarmaciaScreen(farmacia: f)),
-              ),
-              const SizedBox(height: 10),
             ],
+            const SizedBox(height: 24),
+            OutlinedButton.icon(
+              onPressed: _cerrarSesion,
+              icon: const Icon(Icons.logout),
+              label: const Text('Cerrar sesión'),
+            ),
           ],
-          const SizedBox(height: 24),
-          OutlinedButton.icon(
-            onPressed: _cerrarSesion,
-            icon: const Icon(Icons.logout),
-            label: const Text('Cerrar sesión'),
-          ),
-        ],
+        ),
       ),
     );
   }

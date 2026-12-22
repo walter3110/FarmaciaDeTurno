@@ -151,93 +151,95 @@ class _CambiarTurnoScreenState extends State<CambiarTurnoScreen> {
       appBar: adminAppBar(
         loc == null ? 'Cambiar turno' : 'Cambiar turno · ${loc.nombre}',
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          const Text('Día', style: TextStyle(fontWeight: FontWeight.w700)),
-          const SizedBox(height: 6),
-          OutlinedButton.icon(
-            onPressed: _elegirDia,
-            icon: const Icon(Icons.event),
-            label: Text(
-              '${fechaLarga(_dia!)} de ${_dia!.year}'
-              '${mismoDia(_dia!, datos.fechaVigente) ? ' (vigente)' : ''}',
-            ),
-          ),
-          const SizedBox(height: 16),
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: const Color(0xFFECEFED),
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: _cargandoActual
-                ? const Text('Buscando...')
-                : Text(
-                    anteriores.isEmpty
-                        ? 'Ese día no tiene turno cargado.'
-                        : 'Estaba de turno: ${unirNombres(anteriores)}',
-                    style: const TextStyle(fontWeight: FontWeight.w600),
-                  ),
-          ),
-          const SizedBox(height: 18),
-          const Text(
-            'La reemplaza',
-            style: TextStyle(fontWeight: FontWeight.w700),
-          ),
-          const Padding(
-            padding: EdgeInsets.only(top: 2, bottom: 6),
-            child: Text(
-              'Podés elegir una o más farmacias.',
-              style: TextStyle(color: AppColors.secundario),
-            ),
-          ),
-          if (farmacias.isEmpty)
-            const Text(
-              'No hay farmacias cargadas en esta localidad.',
-              style: TextStyle(color: AppColors.secundario),
-            ),
-          for (final f in farmacias)
-            Card(
-              margin: const EdgeInsets.only(bottom: 8),
-              child: CheckboxListTile(
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(18),
-                ),
-                value: _elegidas.contains(f.id),
-                activeColor: AppColors.verde,
-                title: Text(
-                  f.nombre,
-                  style: const TextStyle(fontWeight: FontWeight.w600),
-                ),
-                subtitle: Text(f.direccion),
-                onChanged: (_) => _alternar(f),
+      body: AnchoAdmin(
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            const Text('Día', style: TextStyle(fontWeight: FontWeight.w700)),
+            const SizedBox(height: 6),
+            OutlinedButton.icon(
+              onPressed: _elegirDia,
+              icon: const Icon(Icons.event),
+              label: Text(
+                '${fechaLarga(_dia!)} de ${_dia!.year}'
+                '${mismoDia(_dia!, datos.fechaVigente) ? ' (vigente)' : ''}',
               ),
             ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _aviso,
-            maxLines: 2,
-            decoration: const InputDecoration(
-              labelText: 'Aviso para los vecinos (opcional)',
-              helperText: 'Se muestra arriba de la tarjeta. Dejalo vacío para no mostrar nada.',
+            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: const Color(0xFFECEFED),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: _cargandoActual
+                  ? const Text('Buscando...')
+                  : Text(
+                      anteriores.isEmpty
+                          ? 'Ese día no tiene turno cargado.'
+                          : 'Estaba de turno: ${unirNombres(anteriores)}',
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
             ),
-          ),
-          const SizedBox(height: 22),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: AppColors.adminOscuro,
+            const SizedBox(height: 18),
+            const Text(
+              'La reemplaza',
+              style: TextStyle(fontWeight: FontWeight.w700),
             ),
-            onPressed: _elegidas.isEmpty || _guardando ? null : _confirmar,
-            child: _guardando
-                ? const SizedBox(
-                    width: 22,
-                    height: 22,
-                    child: CircularProgressIndicator(strokeWidth: 2.5),
-                  )
-                : const Text('Confirmar cambio'),
-          ),
-        ],
+            const Padding(
+              padding: EdgeInsets.only(top: 2, bottom: 6),
+              child: Text(
+                'Podés elegir una o más farmacias.',
+                style: TextStyle(color: AppColors.secundario),
+              ),
+            ),
+            if (farmacias.isEmpty)
+              const Text(
+                'No hay farmacias cargadas en esta localidad.',
+                style: TextStyle(color: AppColors.secundario),
+              ),
+            for (final f in farmacias)
+              Card(
+                margin: const EdgeInsets.only(bottom: 8),
+                child: CheckboxListTile(
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(18),
+                  ),
+                  value: _elegidas.contains(f.id),
+                  activeColor: AppColors.verde,
+                  title: Text(
+                    f.nombre,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: Text(f.direccion),
+                  onChanged: (_) => _alternar(f),
+                ),
+              ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _aviso,
+              maxLines: 2,
+              decoration: const InputDecoration(
+                labelText: 'Aviso para los vecinos (opcional)',
+                helperText: 'Se muestra arriba de la tarjeta. Dejalo vacío para no mostrar nada.',
+              ),
+            ),
+            const SizedBox(height: 22),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.adminOscuro,
+              ),
+              onPressed: _elegidas.isEmpty || _guardando ? null : _confirmar,
+              child: _guardando
+                  ? const SizedBox(
+                      width: 22,
+                      height: 22,
+                      child: CircularProgressIndicator(strokeWidth: 2.5),
+                    )
+                  : const Text('Confirmar cambio'),
+            ),
+          ],
+        ),
       ),
     );
   }

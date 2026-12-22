@@ -39,3 +39,21 @@ String mensajeDeError(Object e) {
   }
   return 'Ocurrió un error: $t';
 }
+
+/// Limita el ancho del contenido en pantallas grandes (panel web en la PC):
+/// queda centrado en lugar de estirarse de punta a punta.
+class AnchoAdmin extends StatelessWidget {
+  const AnchoAdmin({super.key, required this.child, this.maximo = 860});
+
+  final Widget child;
+  final double maximo;
+
+  @override
+  Widget build(BuildContext context) => Align(
+    alignment: Alignment.topCenter,
+    child: ConstrainedBox(
+      constraints: BoxConstraints(maxWidth: maximo),
+      child: child,
+    ),
+  );
+}

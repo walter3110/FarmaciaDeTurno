@@ -101,6 +101,7 @@ es otra app distinta.
 10. [Problemas comunes](#10-problemas-comunes)
 11. [Sin internet](#11-sin-internet)
 12. [Cuenta de revisión para Google Play](#12-cuenta-de-revisión-para-google-play)
+13. [Panel web (usar el panel desde la PC)](#13-panel-web-usar-el-panel-desde-la-pc)
 
 ---
 
@@ -544,3 +545,76 @@ no cambiar nada**:
 
 Cuando termine la revisión podés dejarla (no puede modificar nada) o
 deshabilitarla desde Authentication.
+
+## 13. Panel web (usar el panel desde la PC)
+
+El panel de administrador también funciona en el **navegador**: es el mismo
+código, compilado para web (`lib/main_panel.dart`) y publicado gratis en
+**Firebase Hosting**. Queda en:
+
+```
+https://turnos-claypole.web.app
+```
+
+Entrás con el mismo mail y contraseña de admin, y ves y editás lo mismo que en
+el celular: farmacias, cambiar turno, cargar mes, localidades y el **mapa de
+farmacias**. Aunque cualquiera pueda abrir la página, **solo tu usuario puede
+guardar**: lo controlan las mismas reglas de Firestore. La página no aparece
+en Google (tiene `noindex`).
+
+### Publicarlo la primera vez
+
+En la carpeta del proyecto (Símbolo del sistema):
+
+1. Bajá lo último:
+
+```bash
+git pull
+```
+
+```bash
+flutter pub get
+```
+
+2. Registrá la **web** en Firebase. Contestá **no** a "reusar los valores de
+   firebase.json", elegí `turnos-claypole` y marcá **android** y **web** (con
+   la barra espaciadora):
+
+```bash
+flutterfire configure
+```
+
+3. Compilá el panel para web:
+
+```bash
+flutter build web -t lib/main_panel.dart --release --no-web-resources-cdn
+```
+
+(`--no-web-resources-cdn` incluye el motor gráfico de Flutter en la página,
+así no depende de un servidor externo.)
+
+4. Publicalo:
+
+```bash
+firebase deploy --only hosting --project turnos-claypole
+```
+
+Al final muestra la dirección (`Hosting URL: https://turnos-claypole.web.app`).
+Abrila, entrá con tu usuario y listo. Guardala en favoritos.
+
+### Cuando cambie el panel
+
+Cada vez que actualicemos el código del panel, repetí los pasos **3 y 4**. La
+web se actualiza al instante, **sin pasar por Google Play**.
+
+### Mapa de farmacias
+
+En el panel (celular o web): botón **Mapa de farmacias y turnos** o menú >
+**Mapa de farmacias**. Muestra las farmacias de la localidad elegida:
+
+- **Sin día elegido:** cada pin tiene el número de turnos de ese mes.
+- **Tocando un día:** las de turno ese día en verde con la cruz; el resto en
+  gris.
+- **Lista:** los días de turno de cada farmacia, cuántos días del mes faltan
+  cargar y cuáles no tienen coordenadas (no figuran en el mapa).
+- En la PC, mapa y lista quedan lado a lado.

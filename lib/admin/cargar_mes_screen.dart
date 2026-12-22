@@ -226,83 +226,87 @@ class _CargarMesScreenState extends State<CargarMesScreen> {
       appBar: adminAppBar(
         loc == null ? 'Cargar mes' : 'Cargar mes · ${loc.nombre}',
       ),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
-            child: Row(
-              children: [
-                IconButton(
-                  tooltip: 'Mes anterior',
-                  onPressed: _guardando ? null : () => _cambiarMes(-1),
-                  icon: const Icon(Icons.chevron_left),
-                ),
-                Expanded(
-                  child: Column(
-                    children: [
-                      Text(
-                        mesAnio(_mes),
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w700,
+      body: AnchoAdmin(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
+              child: Row(
+                children: [
+                  IconButton(
+                    tooltip: 'Mes anterior',
+                    onPressed: _guardando ? null : () => _cambiarMes(-1),
+                    icon: const Icon(Icons.chevron_left),
+                  ),
+                  Expanded(
+                    child: Column(
+                      children: [
+                        Text(
+                          mesAnio(_mes),
+                          style: const TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
-                      ),
-                      Text(
-                        faltan == 0
-                            ? 'Todos los días asignados'
-                            : 'Faltan $faltan días',
-                        style: const TextStyle(color: AppColors.secundario),
-                      ),
-                    ],
+                        Text(
+                          faltan == 0
+                              ? 'Todos los días asignados'
+                              : 'Faltan $faltan días',
+                          style: const TextStyle(color: AppColors.secundario),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-                IconButton(
-                  tooltip: 'Mes siguiente',
-                  onPressed: _guardando ? null : () => _cambiarMes(1),
-                  icon: const Icon(Icons.chevron_right),
-                ),
-              ],
+                  IconButton(
+                    tooltip: 'Mes siguiente',
+                    onPressed: _guardando ? null : () => _cambiarMes(1),
+                    icon: const Icon(Icons.chevron_right),
+                  ),
+                ],
+              ),
             ),
-          ),
-          Expanded(
-            child: _cargando
-                ? const Center(child: CircularProgressIndicator())
-                : loc == null
-                ? const Center(child: Text('Primero elegí una localidad.'))
-                : farmacias.isEmpty
-                ? const Center(
-                    child: Text('Primero cargá las farmacias de la localidad.'),
-                  )
-                : ListView.builder(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-                    itemCount: _diasDelMes,
-                    itemBuilder: (context, i) =>
-                        _filaDia(i + 1, farmacias, datos),
+            Expanded(
+              child: _cargando
+                  ? const Center(child: CircularProgressIndicator())
+                  : loc == null
+                  ? const Center(child: Text('Primero elegí una localidad.'))
+                  : farmacias.isEmpty
+                  ? const Center(
+                      child: Text(
+                        'Primero cargá las farmacias de la localidad.',
+                      ),
+                    )
+                  : ListView.builder(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                      itemCount: _diasDelMes,
+                      itemBuilder: (context, i) =>
+                          _filaDia(i + 1, farmacias, datos),
+                    ),
+            ),
+            SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.adminOscuro,
+                    ),
+                    onPressed: !_hayCambios || _guardando ? null : _guardar,
+                    child: _guardando
+                        ? const SizedBox(
+                            width: 22,
+                            height: 22,
+                            child: CircularProgressIndicator(strokeWidth: 2.5),
+                          )
+                        : const Text('Guardar mes'),
                   ),
-          ),
-          SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-              child: SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.adminOscuro,
-                  ),
-                  onPressed: !_hayCambios || _guardando ? null : _guardar,
-                  child: _guardando
-                      ? const SizedBox(
-                          width: 22,
-                          height: 22,
-                          child: CircularProgressIndicator(strokeWidth: 2.5),
-                        )
-                      : const Text('Guardar mes'),
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

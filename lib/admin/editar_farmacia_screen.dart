@@ -279,227 +279,231 @@ class _EditarFarmaciaScreenState extends State<EditarFarmaciaScreen> {
             ),
         ],
       ),
-      body: Form(
-        key: _form,
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(16),
-              child: Container(
-                height: 180,
-                color: AppColors.verdeClaro,
-                child: foto,
+      body: AnchoAdmin(
+        child: Form(
+          key: _form,
+          child: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(16),
+                child: Container(
+                  height: 180,
+                  color: AppColors.verdeClaro,
+                  child: foto,
+                ),
               ),
-            ),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () => _elegirFoto(ImageSource.camera),
-                    icon: const Icon(Icons.photo_camera_outlined),
-                    label: const Text('Sacar foto'),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () => _elegirFoto(ImageSource.camera),
+                      icon: const Icon(Icons.photo_camera_outlined),
+                      label: const Text('Sacar foto'),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () => _elegirFoto(ImageSource.gallery),
+                      icon: const Icon(Icons.photo_library_outlined),
+                      label: const Text('Galería'),
+                    ),
+                  ),
+                ],
+              ),
+              if (!_destacada)
+                const Padding(
+                  padding: EdgeInsets.only(top: 6),
+                  child: Text(
+                    'La foto solo se muestra en la app con el plan destacado.',
+                    style: TextStyle(color: AppColors.secundario, fontSize: 13),
                   ),
                 ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () => _elegirFoto(ImageSource.gallery),
-                    icon: const Icon(Icons.photo_library_outlined),
-                    label: const Text('Galería'),
-                  ),
+              const SizedBox(height: 10),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text(
+                  'Plan destacado',
+                  style: TextStyle(fontWeight: FontWeight.w700),
                 ),
-              ],
-            ),
-            if (!_destacada)
+                subtitle: const Text(
+                  'Muestra foto, sello, servicios y WhatsApp',
+                ),
+                value: _destacada,
+                onChanged: (v) => setState(() => _destacada = v),
+              ),
+              const SizedBox(height: 8),
+              TextFormField(
+                controller: _nombre,
+                textCapitalization: TextCapitalization.words,
+                decoration: const InputDecoration(labelText: 'Nombre'),
+                validator: (v) =>
+                    (v ?? '').trim().isEmpty ? 'Poné el nombre' : null,
+              ),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<String>(
+                initialValue: _localidadId,
+                isExpanded: true,
+                decoration: const InputDecoration(labelText: 'Localidad'),
+                items: [
+                  for (final l in DatosScope.of(context).localidades)
+                    DropdownMenuItem(value: l.id, child: Text(l.nombre)),
+                ],
+                onChanged: (v) => setState(() => _localidadId = v),
+                validator: (v) => v == null ? 'Elegí la localidad' : null,
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _direccion,
+                decoration: const InputDecoration(labelText: 'Dirección'),
+                validator: (v) =>
+                    (v ?? '').trim().isEmpty ? 'Poné la dirección' : null,
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _telefono,
+                keyboardType: TextInputType.phone,
+                decoration: const InputDecoration(labelText: 'Teléfono'),
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _whatsapp,
+                keyboardType: TextInputType.phone,
+                decoration: const InputDecoration(
+                  labelText: 'WhatsApp',
+                  helperText:
+                      'Con código de país, sin espacios. Ej.: 5491123456789',
+                ),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: TextFormField(
+                      controller: _lat,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        signed: true,
+                        decimal: true,
+                      ),
+                      decoration: const InputDecoration(labelText: 'Latitud'),
+                      validator: (v) => _validarCoord(v, 90),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: TextFormField(
+                      controller: _lng,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        signed: true,
+                        decimal: true,
+                      ),
+                      decoration: const InputDecoration(labelText: 'Longitud'),
+                      validator: (v) => _validarCoord(v, 180),
+                    ),
+                  ),
+                ],
+              ),
               const Padding(
                 padding: EdgeInsets.only(top: 6),
                 child: Text(
-                  'La foto solo se muestra en la app con el plan destacado.',
+                  'En Google Maps, mantené presionado el lugar y copiá las '
+                  'coordenadas. Podés pegarlas juntas en "Latitud".',
                   style: TextStyle(color: AppColors.secundario, fontSize: 13),
                 ),
               ),
-            const SizedBox(height: 10),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: const Text(
-                'Plan destacado',
+              const SizedBox(height: 18),
+              const Text(
+                'Horario de atención',
                 style: TextStyle(fontWeight: FontWeight.w700),
               ),
-              subtitle: const Text('Muestra foto, sello, servicios y WhatsApp'),
-              value: _destacada,
-              onChanged: (v) => setState(() => _destacada = v),
-            ),
-            const SizedBox(height: 8),
-            TextFormField(
-              controller: _nombre,
-              textCapitalization: TextCapitalization.words,
-              decoration: const InputDecoration(labelText: 'Nombre'),
-              validator: (v) =>
-                  (v ?? '').trim().isEmpty ? 'Poné el nombre' : null,
-            ),
-            const SizedBox(height: 12),
-            DropdownButtonFormField<String>(
-              initialValue: _localidadId,
-              isExpanded: true,
-              decoration: const InputDecoration(labelText: 'Localidad'),
-              items: [
-                for (final l in DatosScope.of(context).localidades)
-                  DropdownMenuItem(value: l.id, child: Text(l.nombre)),
-              ],
-              onChanged: (v) => setState(() => _localidadId = v),
-              validator: (v) => v == null ? 'Elegí la localidad' : null,
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _direccion,
-              decoration: const InputDecoration(labelText: 'Dirección'),
-              validator: (v) =>
-                  (v ?? '').trim().isEmpty ? 'Poné la dirección' : null,
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _telefono,
-              keyboardType: TextInputType.phone,
-              decoration: const InputDecoration(labelText: 'Teléfono'),
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _whatsapp,
-              keyboardType: TextInputType.phone,
-              decoration: const InputDecoration(
-                labelText: 'WhatsApp',
-                helperText:
-                    'Con código de país, sin espacios. Ej.: 5491123456789',
+              const Padding(
+                padding: EdgeInsets.only(top: 4, bottom: 10),
+                child: Text(
+                  'Ej.: 08:30-20:30, o cortado 08:30-13:00, 16:30-20:30. '
+                  'Vacío = cerrado ese día. Si dejás todo vacío, la app muestra '
+                  '"Horario sin cargar".',
+                  style: TextStyle(color: AppColors.secundario, fontSize: 13),
+                ),
               ),
-            ),
-            const SizedBox(height: 12),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
+              for (var i = 0; i < 7; i++)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
                   child: TextFormField(
-                    controller: _lat,
-                    keyboardType: const TextInputType.numberWithOptions(
-                      signed: true,
-                      decimal: true,
+                    controller: _horario[i],
+                    keyboardType: TextInputType.text,
+                    decoration: InputDecoration(
+                      labelText: nombresDiasHorario[i],
+                      hintText: i == 6 ? 'Cerrado' : '08:30-20:30',
                     ),
-                    decoration: const InputDecoration(labelText: 'Latitud'),
-                    validator: (v) => _validarCoord(v, 90),
+                    validator: (v) => validarTextoHorario(v ?? ''),
                   ),
                 ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: TextFormField(
-                    controller: _lng,
-                    keyboardType: const TextInputType.numberWithOptions(
-                      signed: true,
-                      decimal: true,
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  onPressed: _copiarLunesASemana,
+                  icon: const Icon(Icons.content_copy, size: 18),
+                  label: const Text('Copiar el lunes de martes a viernes'),
+                ),
+              ),
+              const SizedBox(height: 18),
+              const Text(
+                'Servicios',
+                style: TextStyle(fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final s in _servicios)
+                    InputChip(
+                      label: Text(s),
+                      onDeleted: () => setState(() => _servicios.remove(s)),
+                      deleteButtonTooltipMessage: 'Quitar',
                     ),
-                    decoration: const InputDecoration(labelText: 'Longitud'),
-                    validator: (v) => _validarCoord(v, 180),
-                  ),
-                ),
-              ],
-            ),
-            const Padding(
-              padding: EdgeInsets.only(top: 6),
-              child: Text(
-                'En Google Maps, mantené presionado el lugar y copiá las '
-                'coordenadas. Podés pegarlas juntas en "Latitud".',
-                style: TextStyle(color: AppColors.secundario, fontSize: 13),
+                ],
               ),
-            ),
-            const SizedBox(height: 18),
-            const Text(
-              'Horario de atención',
-              style: TextStyle(fontWeight: FontWeight.w700),
-            ),
-            const Padding(
-              padding: EdgeInsets.only(top: 4, bottom: 10),
-              child: Text(
-                'Ej.: 08:30-20:30, o cortado 08:30-13:00, 16:30-20:30. '
-                'Vacío = cerrado ese día. Si dejás todo vacío, la app muestra '
-                '"Horario sin cargar".',
-                style: TextStyle(color: AppColors.secundario, fontSize: 13),
-              ),
-            ),
-            for (var i = 0; i < 7; i++)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: TextFormField(
-                  controller: _horario[i],
-                  keyboardType: TextInputType.text,
-                  decoration: InputDecoration(
-                    labelText: nombresDiasHorario[i],
-                    hintText: i == 6 ? 'Cerrado' : '08:30-20:30',
-                  ),
-                  validator: (v) => validarTextoHorario(v ?? ''),
-                ),
-              ),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                onPressed: _copiarLunesASemana,
-                icon: const Icon(Icons.content_copy, size: 18),
-                label: const Text('Copiar el lunes de martes a viernes'),
-              ),
-            ),
-            const SizedBox(height: 18),
-            const Text(
-              'Servicios',
-              style: TextStyle(fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final s in _servicios)
-                  InputChip(
-                    label: Text(s),
-                    onDeleted: () => setState(() => _servicios.remove(s)),
-                    deleteButtonTooltipMessage: 'Quitar',
-                  ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _nuevoServicio,
-                    textCapitalization: TextCapitalization.sentences,
-                    onSubmitted: (_) => _agregarServicio(),
-                    decoration: const InputDecoration(
-                      hintText: 'Ej.: Vacunación, Obras sociales',
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _nuevoServicio,
+                      textCapitalization: TextCapitalization.sentences,
+                      onSubmitted: (_) => _agregarServicio(),
+                      decoration: const InputDecoration(
+                        hintText: 'Ej.: Vacunación, Obras sociales',
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(width: 8),
-                IconButton.filledTonal(
-                  tooltip: 'Agregar servicio',
-                  onPressed: _agregarServicio,
-                  icon: const Icon(Icons.add),
-                ),
-              ],
-            ),
-            const SizedBox(height: 24),
-            FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: AppColors.adminOscuro,
+                  const SizedBox(width: 8),
+                  IconButton.filledTonal(
+                    tooltip: 'Agregar servicio',
+                    onPressed: _agregarServicio,
+                    icon: const Icon(Icons.add),
+                  ),
+                ],
               ),
-              onPressed: _guardando ? null : _guardar,
-              child: _guardando
-                  ? const SizedBox(
-                      width: 22,
-                      height: 22,
-                      child: CircularProgressIndicator(strokeWidth: 2.5),
-                    )
-                  : const Text('Guardar cambios'),
-            ),
-          ],
+              const SizedBox(height: 24),
+              FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppColors.adminOscuro,
+                ),
+                onPressed: _guardando ? null : _guardar,
+                child: _guardando
+                    ? const SizedBox(
+                        width: 22,
+                        height: 22,
+                        child: CircularProgressIndicator(strokeWidth: 2.5),
+                      )
+                    : const Text('Guardar cambios'),
+              ),
+            ],
+          ),
         ),
       ),
     );

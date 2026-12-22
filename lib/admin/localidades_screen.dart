@@ -23,66 +23,68 @@ class LocalidadesScreen extends StatelessWidget {
         icon: const Icon(Icons.add),
         label: const Text('Agregar'),
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
-        children: [
-          const Text(
-            'Solo las localidades activas aparecen en la app. El orden define '
-            'cómo se listan en "¿Dónde estás?".',
-            style: TextStyle(color: AppColors.secundario),
-          ),
-          const SizedBox(height: 14),
-          if (datos.localidades.isEmpty)
-            const Tarjeta(child: Text('Todavía no hay localidades.')),
-          for (final l in datos.localidades) ...[
-            Tarjeta(
-              onTap: () => _editar(context, datos, l),
-              child: Row(
-                children: [
-                  SizedBox(
-                    width: 36,
-                    child: Text(
-                      '${l.orden}',
-                      style: const TextStyle(
-                        color: AppColors.secundario,
-                        fontWeight: FontWeight.w700,
+      body: AnchoAdmin(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+          children: [
+            const Text(
+              'Solo las localidades activas aparecen en la app. El orden define '
+              'cómo se listan en "¿Dónde estás?".',
+              style: TextStyle(color: AppColors.secundario),
+            ),
+            const SizedBox(height: 14),
+            if (datos.localidades.isEmpty)
+              const Tarjeta(child: Text('Todavía no hay localidades.')),
+            for (final l in datos.localidades) ...[
+              Tarjeta(
+                onTap: () => _editar(context, datos, l),
+                child: Row(
+                  children: [
+                    SizedBox(
+                      width: 36,
+                      child: Text(
+                        '${l.orden}',
+                        style: const TextStyle(
+                          color: AppColors.secundario,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
-                  ),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          l.nombre,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w700,
-                            fontSize: 16,
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            l.nombre,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w700,
+                              fontSize: 16,
+                            ),
                           ),
-                        ),
-                        Text(
-                          l.id,
-                          style: const TextStyle(
-                            color: AppColors.secundario,
-                            fontSize: 12.5,
+                          Text(
+                            l.id,
+                            style: const TextStyle(
+                              color: AppColors.secundario,
+                              fontSize: 12.5,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                  l.activa
-                      ? const ChipEstado(texto: 'Activa')
-                      : const ChipEstado(
-                          texto: 'Inactiva',
-                          fondo: Color(0xFFECEFED),
-                          color: AppColors.secundario,
-                        ),
-                ],
+                    l.activa
+                        ? const ChipEstado(texto: 'Activa')
+                        : const ChipEstado(
+                            texto: 'Inactiva',
+                            fondo: Color(0xFFECEFED),
+                            color: AppColors.secundario,
+                          ),
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(height: 10),
+              const SizedBox(height: 10),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
