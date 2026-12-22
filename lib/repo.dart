@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 
+import 'gestion.dart';
 import 'models.dart';
 import 'turno_logic.dart';
 
@@ -220,6 +221,49 @@ class Repo {
       turnosCopiados: viejos.docs.length,
       farmaciasActualizadas: farmaciasActualizadas,
     );
+  }
+
+  // ---------- Gestión comercial (privada: solo admin) ----------
+
+  CollectionReference<Map<String, dynamic>> get _gestion =>
+      _db.collection('gestion');
+
+  /// Todas las fichas comerciales, por farmaciaId. Son pocas: se traen todas.
+  Stream<Map<String, FichaComercial>> fichasComerciales() =>
+      _gestion.snapshots().map(
+        (q) => {
+          for (final d in q.docs)
+            d.id: FichaComercial.desdeMapa(d.id, d.data()),
+        },
+      );
+
+  Stream<FichaComercial> fichaComercial(String farmaciaId) => _gestion
+      .doc(farmaciaId)
+      .snapshots()
+      .map((d) => FichaComercial.desdeMapa(farmaciaId, d.data() ?? {}));
+
+  /// Historial de visitas, de la más nueva a la más vieja.
+  Stream<List<Visita>> visitas(String farmaciaId) => _gestion
+      .doc(farmaciaId)
+      .collection('visitas')
+      .orderBy('fecha', descending: true)
+      .snapshots()
+      .map((q) => [for (final d in q.docs) Visita.desdeMapa(d.data())]);
+
+  Future<void> guardarFicha(FichaComercial f) =>
+      _gestion.doc(f.farmaciaId).set(f.toMap(), SetOptions(merge: true));
+
+  /// Guarda la visita y actualiza la ficha (estado, última y próxima visita)
+  /// de una sola vez.
+  Future<void> registrarVisita(FichaComercial ficha, Visita v) async {
+    final batch = _db.batch();
+    final ref = _gestion.doc(ficha.farmaciaId);
+    batch.set(ref.collection('visitas').doc(), {
+      ...v.toMap(),
+      'creada': FieldValue.serverTimestamp(),
+    });
+    batch.set(ref, ficha.toMap(), SetOptions(merge: true));
+    await batch.commit();
   }
 
   // ---------- Datos de ejemplo ----------

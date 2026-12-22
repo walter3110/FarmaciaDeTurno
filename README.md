@@ -102,6 +102,7 @@ es otra app distinta.
 11. [Sin internet](#11-sin-internet)
 12. [Cuenta de revisión para Google Play](#12-cuenta-de-revisión-para-google-play)
 13. [Panel web (usar el panel desde la PC)](#13-panel-web-usar-el-panel-desde-la-pc)
+14. [Gestión comercial: estados y agenda de visitas](#14-gestión-comercial-estados-y-agenda-de-visitas)
 
 ---
 
@@ -618,3 +619,37 @@ En el panel (celular o web): botón **Mapa de farmacias y turnos** o menú >
 - **Lista:** los días de turno de cada farmacia, cuántos días del mes faltan
   cargar y cuáles no tienen coordenadas (no figuran en el mapa).
 - En la PC, mapa y lista quedan lado a lado.
+
+### Instalarlo como programa en la PC
+
+Con el panel web abierto en **Chrome** o **Edge**, tocá el ícono **Instalar**
+en la barra de direcciones (o menú ⋮ > **Instalar Panel Farmacias**). Queda un
+ícono en el escritorio y se abre en su propia ventana, como cualquier programa.
+Se actualiza solo cada vez que publicás cambios.
+
+## 14. Gestión comercial: estados y agenda de visitas
+
+En el panel (celular o web): botón **Gestión comercial: estados y visitas** o
+menú > **Gestión comercial**. Es para tu trabajo de venta con las farmacias de
+la localidad elegida. **Es privada**: solo tu usuario la puede leer (ni el
+público ni la cuenta de revisión).
+
+- **Agenda de visitas:** las **atrasadas** (en rojo), las de **hoy** y las de
+  **esta semana**.
+- **Estados:** cuántas farmacias hay en cada uno, con filtro: Sin visitar,
+  Cartel pegado, Interesada, Destacada (mes gratis), Destacada (paga) y No le
+  interesa.
+- **Ficha de cada farmacia** (tocándola): estado, contacto (nombre y teléfono,
+  con botón para llamar), **próxima visita** (con atajos "Mañana", "En 3 días",
+  "En una semana") y **Guardar ficha**.
+- **Registrar visita:** fecha, qué pasó, cómo quedó y cuándo volver. Queda en
+  el **historial** de la farmacia y actualiza la agenda.
+
+**Importante:** la primera vez hay que publicar las reglas nuevas, que son las
+que la hacen privada:
+
+```bash
+firebase deploy --only firestore:rules --project turnos-claypole
+```
+
+Se guarda en Firestore en `gestion/{farmacia}` y `gestion/{farmacia}/visitas`.

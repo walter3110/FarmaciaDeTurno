@@ -10,6 +10,7 @@ import 'admin_theme.dart';
 import 'cambiar_turno_screen.dart';
 import 'cargar_mes_screen.dart';
 import 'editar_farmacia_screen.dart';
+import 'gestion_screen.dart';
 import 'localidad_admin.dart';
 import 'localidades_screen.dart';
 import 'mapa_farmacias_screen.dart';
@@ -160,12 +161,14 @@ class _PanelScreenState extends State<PanelScreen> {
           PopupMenuButton<String>(
             tooltip: 'Más opciones',
             onSelected: (v) {
+              if (v == 'gestion') _ir(const GestionScreen());
               if (v == 'mapa') _ir(const MapaFarmaciasScreen());
               if (v == 'localidades') _ir(const LocalidadesScreen());
               if (v == 'ejemplo') _datosDeEjemplo();
               if (v == 'salir') _cerrarSesion();
             },
             itemBuilder: (_) => const [
+              PopupMenuItem(value: 'gestion', child: Text('Gestión comercial')),
               PopupMenuItem(value: 'mapa', child: Text('Mapa de farmacias')),
               PopupMenuItem(value: 'localidades', child: Text('Localidades')),
               PopupMenuItem(
@@ -217,6 +220,12 @@ class _PanelScreenState extends State<PanelScreen> {
                 onPressed: () => _ir(const MapaFarmaciasScreen()),
                 icon: const Icon(Icons.map_outlined),
                 label: const Text('Mapa de farmacias y turnos'),
+              ),
+              const SizedBox(height: 10),
+              OutlinedButton.icon(
+                onPressed: () => _ir(const GestionScreen()),
+                icon: const Icon(Icons.event_note),
+                label: const Text('Gestión comercial: estados y visitas'),
               ),
               const SizedBox(height: 22),
               Row(

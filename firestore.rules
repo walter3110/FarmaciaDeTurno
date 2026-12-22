@@ -42,6 +42,16 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // Gestión comercial: estados, contactos y visitas. PRIVADA: ni el
+    // público ni la cuenta de revisión la pueden leer.
+    match /gestion/{farmaciaId} {
+      allow read, write: if esAdmin();
+
+      match /visitas/{visitaId} {
+        allow read, write: if esAdmin();
+      }
+    }
+
     match /config/{doc} {
       allow read: if true;
       allow write: if esAdmin();
